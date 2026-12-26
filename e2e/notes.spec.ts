@@ -322,4 +322,41 @@ test.describe('notes and folders', () => {
     await expect(page.getByTestId('note-title')).toHaveValue('')
     expect(await editorText(page)).toContain('A derived heading')
   })
+
+  test('moves a note to the trash after a save the device refused', async ({ page }) => {
+    await createNoteWith(page, 'First')
+    await createNoteWith(page, 'Second')
+
+    // A full disk, for as long as the switch is on.
+    await page.evaluate(() => {
+      const state = window as unknown as { __full: boolean }
+      state.__full = true
+      const put = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: [unknown]) {
+        if (state.__full && this.name === 'notes') throw new DOMException('full', 'QuotaExceededError')
+        return put.apply(this, args)
+      }
+    })
+    const toast = (text: string) => page.getByTestId('toast').filter({ hasText: text })
+    await page.locator('.cm-content').press('ControlOrMeta+End')
+    await page.keyboard.type(' edited')
+    await expect(toast('This could not be saved')).toBeVisible()
+
+    // Refused outright, it does not claim to have worked.
+    await noteByTitle(page, 'First').click()
+    await noteMenu(page, 'Move to trash')
+    await expect(toast('This could not be saved')).toBeVisible()
+    await expect(toast('Moved to trash')).toHaveCount(0)
+    await expect(page.getByTestId('note-item')).toHaveCount(2)
+
+    // With space again it works at the first try, without an edit in between.
+    await page.evaluate(() => {
+      ;(window as unknown as { __full: boolean }).__full = false
+    })
+    await noteMenu(page, 'Move to trash')
+    await expect(toast('Moved to trash')).toBeVisible()
+    await expect(page.getByTestId('note-item')).toHaveCount(1)
+    await toast('Moved to trash').getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByTestId('note-item')).toHaveCount(2)
+  })
 })

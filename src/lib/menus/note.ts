@@ -27,13 +27,10 @@ export function folderTargets(run: (folderId: string) => void, current?: string)
   ]
 }
 
-/** Moves a note to the trash and offers to take it back. */
-export function trashWithUndo(id: string): void {
-  const undo = notes.trash(id)
-  ui.toast(t('toast.movedToTrash'), 'info', {
-    label: t('toast.undo'),
-    run: () => void undo.then((restore) => restore()),
-  })
+/** Moves a note to the trash and, once it is there, offers to take it back. */
+export async function trashWithUndo(id: string): Promise<void> {
+  const undo = await notes.trash(id)
+  ui.toast(t('toast.movedToTrash'), 'info', { label: t('toast.undo'), run: () => void undo() })
 }
 
 export interface NoteMenuOptions {
@@ -114,7 +111,7 @@ export function noteMenuItems(note: Note, options: NoteMenuOptions = {}): MenuIt
       icon: 'trash',
       danger: true,
       separatorBefore: true,
-      run: () => trashWithUndo(id),
+      run: () => void trashWithUndo(id),
     },
   ]
 }

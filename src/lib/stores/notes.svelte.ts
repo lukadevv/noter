@@ -503,7 +503,7 @@ class NotesStore {
     }
     void bumpActivity({ edits: pending.length, words: added })
 
-    this.#inFlight = (async () => {
+    const batch = (async () => {
       for (const [id, patch] of pending) {
         const { title, body, tags } = patch
         let folderId = patch.folderId
@@ -524,6 +524,14 @@ class NotesStore {
         await notesRepo.updateNote(id, { ...sealed, tags: [], encrypted: 1 })
       }
     })()
+    this.#inFlight = batch
+    // Whoever waits for this batch hears that it failed, and so does the
+    // window, which says so on screen. What comes later must not: it would be
+    // turned down for a failure that may be long over.
+    void batch.catch((error: unknown) => {
+      if (this.#inFlight === batch) this.#inFlight = Promise.resolve()
+      throw error
+    })
   }, 400)
 
   editBody(id: string, body: string, title: string): void {

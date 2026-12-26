@@ -129,7 +129,7 @@ export function buildActions(open: { settings: () => void; daily: () => void }):
       available: () => current() !== null && current()!.deletedAt === 0,
       run: () => {
         const note = current()
-        if (note) trashWithUndo(note.id)
+        if (note) void trashWithUndo(note.id)
       },
     },
     {
