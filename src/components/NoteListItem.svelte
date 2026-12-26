@@ -84,7 +84,8 @@
       <span class="pin" title={t('list.pinned')}><Icon name="pin" size={12} /></span>
     {/if}
     <span class="title truncate" data-testid="note-item-title">{title}</span>
-    <span class="time">{relativeTime(note.updatedAt, Date.now(), t)}</span>
+    <!-- In the trash, when it was thrown away: that is what its time left there counts from. -->
+    <span class="time">{relativeTime(note.deletedAt || note.updatedAt, Date.now(), t)}</span>
     <!-- The same actions as the right-click menu. Right-click does not exist on
          touch, so this button is the only way in there. -->
     <button

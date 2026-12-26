@@ -38,6 +38,37 @@ test.describe('ordering notes', () => {
     await expect.poll(() => titles(page)).toEqual(['Beta edited', 'Capa 2', 'Capa 10', 'Árbol'])
   })
 
+  test('puts a note back in its place when trashing it, moving it or archiving it is undone', async ({
+    page,
+  }) => {
+    const order = ['Capa 2', 'Capa 10', 'Árbol', 'Beta']
+    await expect.poll(() => titles(page)).toEqual(order)
+    const undo = () => page.getByTestId('toast').getByRole('button', { name: 'Undo' }).last().click()
+
+    await noteByTitle(page, 'Árbol').click()
+    await noteMenu(page, 'Move to trash')
+    await expect.poll(() => titles(page)).toEqual(['Capa 2', 'Capa 10', 'Beta'])
+    await undo()
+    await expect.poll(() => titles(page)).toEqual(order)
+
+    await createFolder(page, 'Elsewhere')
+    await page.getByTestId('view-all').click()
+    await noteByTitle(page, 'Beta').dragTo(page.getByTestId('folder-row').filter({ hasText: 'Elsewhere' }))
+    await expect(page.getByTestId('toast').filter({ hasText: 'Note moved' })).toBeVisible()
+    expect(await titles(page)).toEqual(order)
+    await undo()
+    await expect(page.getByTestId('toast').filter({ hasText: 'Note moved' })).toBeHidden()
+
+    await noteByTitle(page, 'Capa 10').click()
+    await noteMenu(page, 'Archive')
+    await expect.poll(() => titles(page)).toEqual(['Capa 2', 'Árbol', 'Beta'])
+    await page.getByTestId('view-archive').click()
+    await page.getByTestId('note-item').click()
+    await noteMenu(page, 'Unarchive')
+    await page.getByTestId('view-all').click()
+    await expect.poll(() => titles(page)).toEqual(order)
+  })
+
   test('orders by title or date, either way, and remembers it', async ({ page }) => {
     await choose(page, 'Title')
     await expect.poll(() => titles(page)).toEqual(['Árbol', 'Beta', 'Capa 2', 'Capa 10'])

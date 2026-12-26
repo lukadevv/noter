@@ -86,12 +86,13 @@ export async function writePlainText(
 }
 
 /**
- * Changes how a note behaves without counting as an edit: locking or pinning a
- * note is not writing in it, so it keeps its place in "recently modified".
+ * Changes how a note behaves without counting as an edit: locking, pinning or
+ * archiving a note is not writing in it, so it keeps its place in "recently
+ * modified". Trashing, restoring and moving one follow the same rule below.
  */
 export async function setNoteFlags(
   id: string,
-  patch: Pick<Partial<Note>, 'editLock' | 'pinned' | 'pinnedInFolder' | 'template'>,
+  patch: Pick<Partial<Note>, 'archivedAt' | 'editLock' | 'pinned' | 'pinnedInFolder' | 'template'>,
 ): Promise<void> {
   await db.notes.update(id, patch)
 }
@@ -144,8 +145,7 @@ export async function trashNote(id: string): Promise<Note | undefined> {
   return db.transaction('rw', db.notes, async () => {
     const before = await db.notes.get(id)
     if (!before) return undefined
-    const ts = now()
-    await db.notes.update(id, { deletedAt: ts, pinned: 0, pinnedInFolder: 0, updatedAt: ts })
+    await db.notes.update(id, { deletedAt: now(), pinned: 0, pinnedInFolder: 0 })
     return before
   })
 }
@@ -167,7 +167,6 @@ export async function restoreNote(
       pinnedInFolder: pins.pinnedInFolder ?? 0,
       deletedAt: 0,
       ...(filed ? {} : { folderId: ROOT }),
-      updatedAt: now(),
     })
   })
 }
@@ -211,7 +210,7 @@ export async function moveNote(
     const siblings = (await db.notes.where('folderId').equals(folderId).toArray()).filter(
       (n) => n.id !== id,
     )
-    await updateNote(id, { ...patch, folderId, order: orderAfterLast(siblings) })
+    await db.notes.update(id, { ...patch, folderId, order: orderAfterLast(siblings) })
     return
   }
 
@@ -222,7 +221,7 @@ export async function moveNote(
     before ? (byId.get(before)?.order ?? null) : null,
     after ? (byId.get(after)?.order ?? null) : null,
   )
-  await updateNote(id, { ...patch, folderId, order })
+  await db.notes.update(id, { ...patch, folderId, order })
 }
 
 /** Images, in every form a note can hold them. Never words, so never a title or a preview. */

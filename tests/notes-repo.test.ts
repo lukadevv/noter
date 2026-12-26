@@ -160,6 +160,23 @@ describe('pins', () => {
     expect((await read(note.id)).updatedAt).toBe(1000)
   })
 
+  it('does not count trashing, restoring, archiving or moving as an edit', async () => {
+    const shared = (await import('$lib/db/db')).db
+    const folder = await foldersRepo.createFolder({ name: 'Somewhere' })
+    const note = await notesRepo.createNote({ title: 'old' })
+    await shared.notes.update(note.id, { updatedAt: 1000 })
+
+    await notesRepo.trashNote(note.id)
+    expect((await read(note.id)).updatedAt).toBe(1000)
+    await notesRepo.restoreNote(note.id)
+    await notesRepo.setNoteFlags(note.id, { archivedAt: Date.now() })
+    await notesRepo.setNoteFlags(note.id, { archivedAt: 0 })
+    await notesRepo.moveNote(note.id, folder.id, null, null)
+    expect(await read(note.id)).toMatchObject({ updatedAt: 1000, deletedAt: 0, folderId: folder.id })
+    await foldersRepo.deleteFolder(folder.id)
+    expect((await read(note.id)).updatedAt).toBe(1000)
+  })
+
   it('takes the pin off notes trashed with their folder', async () => {
     const folder = await foldersRepo.createFolder({ name: 'Doomed' })
     const note = await notesRepo.createNote({ title: 'inside', folderId: folder.id })

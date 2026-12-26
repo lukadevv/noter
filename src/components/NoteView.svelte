@@ -219,7 +219,9 @@
         {#if tasks.total > 0}
           <span class="stamp faint numeric">{tasks.done}/{tasks.total}</span>
         {/if}
-        <span class="stamp faint">{relativeTime(current.updatedAt, Date.now(), t)}</span>
+        <span class="stamp faint"
+          >{relativeTime(current.deletedAt || current.updatedAt, Date.now(), t)}</span
+        >
 
         {#if !readOnly}
           <span class="lock-wrap">

@@ -118,7 +118,6 @@ export async function deleteFolder(id: string): Promise<void> {
           deletedAt: n.deletedAt || ts,
           pinned: 0,
           pinnedInFolder: 0,
-          updatedAt: ts,
         })),
     )
     await db.folders.bulkDelete(ids)

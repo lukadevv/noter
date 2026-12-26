@@ -627,7 +627,7 @@ class NotesStore {
   }
 
   async setArchived(id: string, archived: boolean): Promise<void> {
-    await notesRepo.updateNote(id, { archivedAt: archived ? Date.now() : 0 })
+    await notesRepo.setNoteFlags(id, { archivedAt: archived ? Date.now() : 0 })
     if (archived && this.selectedNoteId === id) this.selectedNoteId = null
   }
 

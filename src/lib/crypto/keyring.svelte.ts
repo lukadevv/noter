@@ -11,7 +11,6 @@ import {
   unpackEnvelope,
 } from './vault'
 import type { Folder, Note } from '$lib/db/schema'
-import { updateNote } from '$lib/db/repo/notes'
 import { descendantIds, isAncestor, moveFolder, updateFolder } from '$lib/db/repo/folders'
 import { ROOT } from '$lib/db/schema'
 import { lockRoots, withParent, type LockRoots } from './lock-root'
@@ -236,7 +235,8 @@ export async function decryptFolder(folderId: string): Promise<number> {
       const title = await revealText(key, note.title)
       // A note encrypted before blocks existed is converted now that it can be read.
       const body = migrateBodyForView(note.view, await revealText(key, note.body), note.lang)
-      await updateNote(note.id, {
+      // Not an edit by the user, so `updatedAt` stays as it was.
+      await db.notes.update(note.id, {
         title,
         body,
         tags: extractTags(body),
