@@ -12,6 +12,7 @@ use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, Window, WindowEvent, Wry};
+#[cfg(not(target_os = "linux"))]
 use tauri_plugin_autostart::ManagerExt;
 
 /// Passed by the login item, so the app opens in the tray and not in your face.
@@ -263,17 +264,115 @@ pub fn autostart(app: AppHandle, enable: Option<bool>) -> Result<&'static str, S
     if crate::install_kind() == "store" {
         return store::autostart(enable).map_err(|error| error.to_string());
     }
-    let login = app.autolaunch();
-    match enable {
-        Some(true) => login.enable().map_err(|error| error.to_string())?,
-        // Turning off what is already off is an error on some systems.
-        Some(false) if login.is_enabled().unwrap_or(true) => {
-            login.disable().map_err(|error| error.to_string())?
+    #[cfg(target_os = "linux")]
+    let on = linux::autostart(&app, enable).map_err(|error| error.to_string())?;
+    #[cfg(not(target_os = "linux"))]
+    let on = {
+        let login = app.autolaunch();
+        match enable {
+            Some(true) => login.enable().map_err(|error| error.to_string())?,
+            // Turning off what is already off is an error on some systems.
+            Some(false) if login.is_enabled().unwrap_or(true) => {
+                login.disable().map_err(|error| error.to_string())?
+            }
+            _ => {}
         }
-        _ => {}
-    }
-    let on = login.is_enabled().map_err(|error| error.to_string())?;
+        login.is_enabled().map_err(|error| error.to_string())?
+    };
     Ok(if on { "on" } else { "off" })
+}
+
+/// The login item on Linux: a desktop entry in the user's autostart folder. The
+/// plugin the other systems use writes the path bare, and a desktop skips an
+/// entry it cannot make sense of - an AppImage kept in "My apps" never started.
+#[cfg(target_os = "linux")]
+mod linux {
+    use std::path::{Path, PathBuf};
+    use std::{env, fs, io};
+
+    use tauri::{AppHandle, Manager};
+
+    pub fn autostart(app: &AppHandle, enable: Option<bool>) -> io::Result<bool> {
+        let name = &app.package_info().name;
+        let config = app.path().config_dir().map_err(io::Error::other)?;
+        let file = config.join("autostart").join(format!("{name}.desktop"));
+        match enable {
+            // An AppImage runs from a mount that is gone by the next login: what
+            // has to start is the file itself.
+            Some(true) => match app.env().appimage {
+                Some(image) => write(&file, name, &PathBuf::from(image))?,
+                None => write(&file, name, &env::current_exe()?)?,
+            },
+            Some(false) if file.exists() => fs::remove_file(&file)?,
+            _ => {}
+        }
+        Ok(file.exists())
+    }
+
+    fn write(file: &Path, name: &str, program: &Path) -> io::Result<()> {
+        if let Some(folder) = file.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        fs::write(file, entry(name, &program.display().to_string()))
+    }
+
+    fn entry(name: &str, program: &str) -> String {
+        format!(
+            "[Desktop Entry]\nType=Application\nVersion=1.0\nName={name}\nExec={} {}\n\
+             StartupNotify=false\nTerminal=false\n",
+            quote(program),
+            super::AUTOSTARTED
+        )
+    }
+
+    /// Quotes one argument of `Exec`. Three rules of the format stack up: these
+    /// characters are escaped inside the quotes, a backslash is doubled once
+    /// more because the whole value is a string, and "%" starts a field code.
+    fn quote(argument: &str) -> String {
+        let mut quoted = String::from("\"");
+        for character in argument.chars() {
+            match character {
+                '\\' => quoted.push_str(r"\\\\"),
+                '"' | '`' | '$' => {
+                    quoted.push_str(r"\\");
+                    quoted.push(character);
+                }
+                '%' => quoted.push_str("%%"),
+                _ => quoted.push(character),
+            }
+        }
+        quoted.push('"');
+        quoted
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn quotes_the_program_in_the_login_item() {
+            let entry = entry("Noter", "/home/ana/My apps/Noter.AppImage");
+            assert!(entry.contains("\nExec=\"/home/ana/My apps/Noter.AppImage\" --autostarted\n"));
+        }
+
+        #[test]
+        fn escapes_what_the_format_gives_a_meaning_to() {
+            assert_eq!(quote("/a$b"), r#""/a\\$b""#);
+            assert_eq!(quote("/a`b"), r#""/a\\`b""#);
+            assert_eq!(quote("/a\"b"), r#""/a\\"b""#);
+            assert_eq!(quote("/a\\b"), r#""/a\\\\b""#);
+            assert_eq!(quote("/100%"), r#""/100%%""#);
+        }
+
+        #[test]
+        fn makes_the_folder_when_there_is_none() {
+            let home = env::temp_dir().join(format!("noter-autostart-{}", std::process::id()));
+            let file = home.join("config").join("autostart").join("Noter.desktop");
+            write(&file, "Noter", Path::new("/opt/noter")).unwrap();
+            assert!(file.exists());
+            fs::remove_dir_all(home).unwrap();
+        }
+    }
 }
 
 /// The Microsoft Store package. What it writes to the registry stays inside

@@ -136,12 +136,15 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_autostart::init(
-            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            Some(vec![desktop::AUTOSTARTED]),
-        ))
         .setup(|app| Ok(desktop::setup(app)?))
         .on_window_event(desktop::on_window_event);
+
+    // On Linux the app writes its own login item, see desktop.rs.
+    #[cfg(all(desktop, not(target_os = "linux")))]
+    let builder = builder.plugin(tauri_plugin_autostart::init(
+        tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+        Some(vec![desktop::AUTOSTARTED]),
+    ));
 
     builder
         .invoke_handler(tauri::generate_handler![
