@@ -12,6 +12,7 @@
   import { ROOT } from '$lib/db/schema'
   import { neighboursFor } from '$lib/db/repo/folders'
   import { nudge, smartFolderMenuItems, tagMenuItems, treeMenuItems } from '$lib/menus/folder'
+  import { moveWithUndo } from '$lib/menus/note'
   import { contextmenu } from '$lib/ui/contextmenu'
   import { t } from '$lib/i18n/index.svelte'
   import Kbd from './ui/Kbd.svelte'
@@ -180,28 +181,10 @@
    * of several selected notes takes them all.
    */
   async function handleNoteDrop(noteId: string, folderId: string) {
-    const ids = notes.isMarked(noteId) ? [...notes.marked] : [noteId]
-    const moved = notes.notes
-      .filter((n) => ids.includes(n.id) && n.folderId !== folderId)
-      .map((n) => ({ id: n.id, from: n.folderId }))
-    if (moved.length === 0) return
-
-    for (const { id } of moved) await notes.move(id, folderId)
-    notes.clearMarks()
-    reveal(folderId)
-
-    const message =
-      moved.length > 1
-        ? t('toast.notesMoved', { count: moved.length })
-        : t(folderId === ROOT ? 'toast.noteUnfiled' : 'toast.noteMoved')
-    ui.toast(message, 'ok', {
-      label: t('toast.undo'),
-      run: () => {
-        void (async () => {
-          for (const { id, from } of moved) await notes.move(id, from)
-        })()
-      },
-    })
+    if (await moveWithUndo(notes.isMarked(noteId) ? [...notes.marked] : [noteId], folderId)) {
+      notes.clearMarks()
+      reveal(folderId)
+    }
   }
 
   async function unfileFolder(id: string) {

@@ -33,6 +33,21 @@ export async function trashWithUndo(id: string): Promise<void> {
   ui.toast(t('toast.movedToTrash'), 'info', { label: t('toast.undo'), run: () => void undo() })
 }
 
+/**
+ * Moves notes to a folder, all of them or none, and offers to take them back.
+ * Resolves to whether there was anything to move.
+ */
+export async function moveWithUndo(ids: string[], folderId: string): Promise<boolean> {
+  const back = await notes.move(ids.map((id) => ({ id, folderId })))
+  if (back.length === 0) return false
+  const message =
+    back.length > 1
+      ? t('toast.notesMoved', { count: back.length })
+      : t(folderId === ROOT ? 'toast.noteUnfiled' : 'toast.noteMoved')
+  ui.toast(message, 'ok', { label: t('toast.undo'), run: () => void notes.move(back) })
+  return true
+}
+
 export interface NoteMenuOptions {
   /** Extra items only the open note offers (images, history, share…). */
   extra?: MenuItem[]
@@ -75,9 +90,7 @@ export function noteMenuItems(note: Note, options: NoteMenuOptions = {}): MenuIt
       id: 'move',
       label: t('menu.moveTo'),
       icon: 'folder',
-      submenu: folderTargets((folderId) => {
-        void notes.move(id, folderId).then(() => ui.toast(t('toast.noteMoved'), 'ok'))
-      }, note.folderId),
+      submenu: folderTargets((folderId) => void moveWithUndo([id], folderId), note.folderId),
     },
     {
       id: 'template',

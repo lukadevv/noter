@@ -11,6 +11,7 @@ import {
   unpackEnvelope,
 } from './vault'
 import type { Folder, Note } from '$lib/db/schema'
+import { moveNote } from '$lib/db/repo/notes'
 import { descendantIds, isAncestor, moveFolder, updateFolder } from '$lib/db/repo/folders'
 import { ROOT } from '$lib/db/schema'
 import { lockRoots, withParent, type LockRoots } from './lock-root'
@@ -398,9 +399,32 @@ export async function planNoteMove(note: Note, targetFolderId: string): Promise<
   return planRecrypt(note, from, to)
 }
 
-/** Writes a planned move: the note's own patch is applied by the caller, its history here. */
-export async function finishNoteMove(plan: RecryptPlan | null): Promise<void> {
-  if (plan) await writeVersions([plan])
+/**
+ * Moves notes, each to the folder given with it: all of them, or none. Every
+ * one is worked out before the first is written, so a locked folder in the way
+ * throws `FolderLockedError` with nothing changed. Returns the moves that put
+ * the notes back where they were; those already in place, or in the trash, are
+ * left alone and are not among them.
+ */
+export async function moveNotes(moves: NoteMove[]): Promise<NoteMove[]> {
+  const planned: { note: Note; folderId: string; plan: RecryptPlan | null }[] = []
+  for (const { id, folderId } of moves) {
+    const note = await db.notes.get(id)
+    if (!note || note.deletedAt > 0 || note.folderId === folderId) continue
+    planned.push({ note, folderId, plan: await planNoteMove(note, folderId) })
+  }
+  await db.transaction('rw', db.notes, db.versions, async () => {
+    for (const { note, folderId, plan } of planned) {
+      await moveNote(note.id, folderId, null, null, plan?.patch ?? {})
+      if (plan) await writeVersions([plan])
+    }
+  })
+  return planned.map(({ note }) => ({ id: note.id, folderId: note.folderId }))
+}
+
+export interface NoteMove {
+  id: string
+  folderId: string
 }
 
 /**

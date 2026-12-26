@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createFolder, createNoteWith, openApp } from './helpers'
+import { createFolder, createNoteWith, encryptFolder, folderMenu, noteMenu, openApp } from './helpers'
 
 /** Folder names in tree order, with their nesting depth. */
 async function tree(page: Page): Promise<{ name: string; depth: number }[]> {
@@ -264,5 +264,45 @@ test.describe('dropping notes in the tree', () => {
     await items.nth(1).click({ modifiers: ['ControlOrMeta'] })
     await items.nth(0).dragTo(folder(page, 'Gamma'))
     await expect.poll(() => filing(page)).toEqual({ 'First note': 'Gamma', 'Second note': 'Gamma' })
+
+    // Each goes back to the folder it came from.
+    await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => filing(page)).toEqual({ 'First note': 'Alpha', 'Second note': 'Beta' })
+  })
+
+  test('moves none of the selected notes when one is behind a locked folder', async ({ page }) => {
+    await encryptFolder(page, folder(page, 'Beta'))
+    await folderMenu(page, folder(page, 'Beta'), 'Lock now')
+    await createFolder(page, 'Gamma')
+    await page.getByTestId('view-all').click()
+    const items = page.getByTestId('note-item')
+    await expect(items).toHaveCount(2)
+    await items.filter({ hasText: 'First note' }).click()
+    await items.filter({ hasText: 'Locked note' }).click({ modifiers: ['ControlOrMeta'] })
+    await items.filter({ hasText: 'First note' }).dragTo(folder(page, 'Gamma'))
+
+    await expect(page.getByTestId('toast').filter({ hasText: 'Unlock the folder first' })).toBeVisible()
+    expect((await filing(page))['First note']).toBe('Alpha')
+    // Still selected, to try again once it is unlocked.
+    await expect(page.getByTestId('bulk-bar')).toBeVisible()
+
+    // The same from the selection's own button.
+    await page.getByRole('button', { name: 'Move selected notes to a folder' }).click()
+    await page.getByTestId('menu-item').filter({ hasText: 'Gamma' }).click()
+    await expect(page.getByTestId('toast').filter({ hasText: 'Unlock the folder first' })).toBeVisible()
+    expect((await filing(page))['First note']).toBe('Alpha')
+  })
+
+  test('files an archived note dropped on a folder, and leaves it archived', async ({ page }) => {
+    await treeNote(page, 'First note').click()
+    await noteMenu(page, 'Archive')
+    await page.getByTestId('view-archive').click()
+    const archived = page.getByTestId('note-item').filter({ hasText: 'First note' })
+    await archived.dragTo(folder(page, 'Beta'))
+
+    await expect.poll(() => filing(page)).toEqual({ 'First note': 'Beta', 'Second note': 'Beta' })
+    await expect(archived).toBeVisible()
+    await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => filing(page)).toEqual({ 'First note': 'Alpha', 'Second note': 'Beta' })
   })
 })

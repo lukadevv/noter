@@ -17,14 +17,14 @@ import { bumpActivity, countWords } from '$lib/db/repo/activity'
 import { buildBacklinks, extractTags, linkKey, renameWikiLinks, type BacklinkEntry } from '$lib/md/links'
 import { searchIndex } from '$lib/search/index'
 import {
-  finishNoteMove,
   FolderLockedError,
   keyring,
   moveFolderWithNotes,
-  planNoteMove,
+  moveNotes,
   revealInFolder,
   revealNote,
   sealNote,
+  type NoteMove,
 } from '$lib/crypto/keyring.svelte'
 import { hidden, isPending } from '$lib/crypto/lock-root'
 import { buildContext, matches } from '$lib/search/evaluate'
@@ -441,16 +441,13 @@ class NotesStore {
   }
 
   /**
-   * Moves a note to another folder, re-encrypting it for its destination.
-   * Throws `FolderLockedError` when either folder's key is needed but missing.
+   * Moves notes to other folders, re-encrypting each for its destination: all
+   * of them or, when a folder's key is needed but missing, none, throwing
+   * `FolderLockedError`. Resolves to the moves that would undo it.
    */
-  async move(id: string, folderId: string, before: string | null = null, after: string | null = null) {
+  async move(moves: NoteMove[]): Promise<NoteMove[]> {
     await this.flushPending()
-    const note = await notesRepo.getNote(id)
-    if (!note) return
-    const plan = await planNoteMove(note, folderId)
-    await notesRepo.moveNote(id, folderId, before, after, plan?.patch ?? {})
-    await finishNoteMove(plan)
+    return moveNotes(moves)
   }
 
   /**

@@ -4,7 +4,7 @@
   import Icon from './Icon.svelte'
   import NoteListItem from './NoteListItem.svelte'
   import { menu } from '$lib/stores/menu.svelte'
-  import { folderTargets } from '$lib/menus/note'
+  import { folderTargets, moveWithUndo } from '$lib/menus/note'
   import { listViewMenuItems, sinceLabel } from '$lib/menus/list'
   import { NO_FILTERS, isFiltering } from '$lib/notes/list-view'
   import { notes } from '$lib/stores/notes.svelte'
@@ -110,10 +110,8 @@
   }
 
   async function bulkMove(folderId: string) {
-    const count = await notes.applyToMarked(async (id) => {
-      await notes.move(id, folderId)
-    })
-    ui.toast(t('toast.notesMoved', { count }), 'ok')
+    await moveWithUndo([...notes.marked], folderId)
+    notes.clearMarks()
   }
 </script>
 
