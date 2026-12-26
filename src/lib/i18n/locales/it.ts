@@ -24,6 +24,7 @@ const it: Messages = {
     hoursAgo: '{count} h fa',
     daysAgo: '{count} g fa',
     back: 'Indietro',
+    imageNote: 'Immagine',
   },
 
   sidebar: {
@@ -55,6 +56,7 @@ const it: Messages = {
     defaultFolderName: 'Nuova cartella',
     encryptedFolder: 'Cartella cifrata',
     rename: 'Rinomina',
+    folders: 'Cartelle',
   },
 
   list: {
@@ -112,6 +114,10 @@ const it: Messages = {
     lockedHint: 'Bloccata: tocca il lucchetto per modificare',
     lockedToast: 'Nota bloccata: non può essere modificata per sbaglio.',
     unlockedToast: 'Nota sbloccata per la modifica.',
+    image: {
+      remove: 'Rimuovi immagine',
+      removed: 'Immagine rimossa.',
+    },
   },
 
   board: {
@@ -521,7 +527,7 @@ const it: Messages = {
     icon: 'Icona',
     accent: 'Accento',
     accentHint:
-      'L’accento della cartella tinge l’interfaccia mentre sei dentro, senza cambiare il tuo tema.',
+      'La cartella, il suo elenco e le sue note prendono questo colore. Il resto dell’app mantiene il tuo tema.',
     noAccent: 'Nessun accento',
   },
 
@@ -668,6 +674,8 @@ const it: Messages = {
     backupNeedsPassphrase: 'Il backup cifrato richiede la passphrase: avvialo dalle Impostazioni.',
     secretsSkipped:
       'Le voci della cassaforte in questo backup appartengono a un’altra cassaforte e non sono state importate.',
+    noteUnfiled: 'Nota tolta dalla cartella.',
+    folderMoved: 'Cartella spostata.',
   },
 
   menu: {
@@ -930,6 +938,8 @@ const it: Messages = {
     minutes: 'Minuti',
     seconds: 'Secondi',
     deletePresetTitle: 'Eliminare “{label}”?',
+    stopAll: 'Ferma tutti',
+    stopForGood: 'Ferma senza ripetere',
   },
 
   sounds: {

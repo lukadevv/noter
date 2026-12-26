@@ -80,6 +80,19 @@
 
   const hasNotes = (id: string) => (notesByFolder.get(id)?.length ?? 0) > 0
 
+  /** Unfolds the tree down to a folder's notes, so something that lands there is seen to land. */
+  function reveal(folderId: string) {
+    if (folderId === ROOT) return
+    setNotesOpen(folderId, true)
+    let parent = notes.folders.find((f) => f.id === folderId)?.parentId
+    while (parent) {
+      const folder = notes.folders.find((f) => f.id === parent)
+      if (!folder) break
+      if (folder.collapsed) void notes.toggleCollapsed(folder.id)
+      parent = folder.parentId
+    }
+  }
+
   function setNotesOpen(id: string, open: boolean) {
     const current = theme.settings.treeNotesOpen
     if (current.includes(id) === open) return
@@ -124,16 +137,7 @@
     const note = notes.notes.find((n) => n.id === id)
     if (!note?.folderId) return
     revealed = id
-    untrack(() => {
-      setNotesOpen(note.folderId, true)
-      let parent = notes.folders.find((f) => f.id === note.folderId)?.parentId
-      while (parent) {
-        const folder = notes.folders.find((f) => f.id === parent)
-        if (!folder) break
-        if (folder.collapsed) void notes.toggleCollapsed(folder.id)
-        parent = folder.parentId
-      }
-    })
+    untrack(() => reveal(note.folderId))
   })
 
   async function handleFolderDrop(draggedId: string, targetId: string, position: DropPosition) {
@@ -159,24 +163,89 @@
     ui.toast(t('toast.searchSaved'), 'ok')
   }
 
+  /**
+   * Files a dropped note in a folder (or in none), with a way back. Dragging one
+   * of several selected notes takes them all.
+   */
   async function handleNoteDrop(noteId: string, folderId: string) {
-    await notes.move(noteId, folderId)
-    ui.toast(t('toast.noteMoved'), 'ok')
+    const ids = notes.isMarked(noteId) ? [...notes.marked] : [noteId]
+    const moved = notes.notes
+      .filter((n) => ids.includes(n.id) && n.folderId !== folderId)
+      .map((n) => ({ id: n.id, from: n.folderId }))
+    if (moved.length === 0) return
+
+    for (const { id } of moved) await notes.move(id, folderId)
+    notes.clearMarks()
+    reveal(folderId)
+
+    const message =
+      moved.length > 1
+        ? t('toast.notesMoved', { count: moved.length })
+        : t(folderId === ROOT ? 'toast.noteUnfiled' : 'toast.noteMoved')
+    ui.toast(message, 'ok', {
+      label: t('toast.undo'),
+      run: () => {
+        void (async () => {
+          for (const { id, from } of moved) await notes.move(id, from)
+        })()
+      },
+    })
   }
 
-  function onRootDragOver(event: DragEvent) {
+  async function unfileFolder(id: string) {
+    const from = notes.folders.find((f) => f.id === id)?.parentId
+    if (!from || from === ROOT) return
+    await notes.moveFolder(id, ROOT, null, null)
+    ui.toast(t('toast.folderMoved'), 'ok', {
+      label: t('toast.undo'),
+      run: () => void notes.moveFolder(id, from, null, null),
+    })
+  }
+
+  /** The id `hover` uses for the "no folder" target: the empty space and "All notes". */
+  const UNFILE = 'unfile'
+
+  /**
+   * Only the space below the last row takes things out of their folder. The
+   * hairline gaps between rows belong to the tree too, and a drop that slipped
+   * into one must not quietly unfile a note.
+   */
+  function belowTree(event: DragEvent): boolean {
+    if (event.target !== event.currentTarget) return false
+    const last = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+      '[role="treeitem"]:last-of-type',
+    )
+    return !last || event.clientY > last.getBoundingClientRect().bottom
+  }
+
+  function draggable(event: DragEvent): boolean {
     const types = event.dataTransfer?.types ?? []
-    if (!types.includes('application/x-noter-note') && !types.includes('application/x-noter-folder')) return
+    return types.includes('application/x-noter-note') || types.includes('application/x-noter-folder')
+  }
+
+  function onUnfileOver(event: DragEvent) {
+    if (!draggable(event)) return
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+    hover = { id: UNFILE, position: null }
+  }
+
+  function onUnfileDrop(event: DragEvent) {
     event.preventDefault()
     hover = { id: null, position: null }
-  }
-
-  async function onRootDrop(event: DragEvent) {
-    event.preventDefault()
     const noteId = event.dataTransfer?.getData('application/x-noter-note')
     const folderId = event.dataTransfer?.getData('application/x-noter-folder')
-    if (noteId) await notes.move(noteId, ROOT)
-    else if (folderId) await notes.moveFolder(folderId, ROOT, null, null)
+    if (noteId) void handleNoteDrop(noteId, ROOT)
+    else if (folderId) void unfileFolder(folderId)
+  }
+
+  function onTreeOver(event: DragEvent) {
+    if (belowTree(event)) onUnfileOver(event)
+    else if (hover.id === UNFILE) hover = { id: null, position: null }
+  }
+
+  function clearUnfile() {
+    if (hover.id === UNFILE) hover = { id: null, position: null }
   }
 </script>
 
@@ -219,7 +288,11 @@
     <button
       class="view"
       class:view--active={scope.kind === 'folder' && scope.id === null}
+      class:view--drop={hover.id === UNFILE}
       data-testid="view-all"
+      ondragover={onUnfileOver}
+      ondragleave={clearUnfile}
+      ondrop={onUnfileDrop}
       onclick={() => selectFolder(null)}
     >
       <Icon name="file-text" size={15} />
@@ -253,11 +326,17 @@
   <!-- Dropping onto the empty area below the tree unfiles an item. -->
   <div
     class="tree"
+    class:tree--drop={hover.id === UNFILE}
     role="tree"
-    aria-label={t('sidebar.tags')}
+    aria-label={t('sidebar.folders')}
     tabindex="-1"
-    ondragover={onRootDragOver}
-    ondrop={onRootDrop}
+    ondragover={onTreeOver}
+    ondragleave={(e) => {
+      if (e.target === e.currentTarget) clearUnfile()
+    }}
+    ondrop={(e) => {
+      if (belowTree(e)) onUnfileDrop(e)
+    }}
     use:contextmenu={() => treeMenuItems()}
   >
     {#each rows as row (row.kind === 'folder' ? row.node.id : `note:${row.note.id}`)}
@@ -285,6 +364,9 @@
           depth={row.depth}
           active={notes.selectedNoteId === row.note.id}
           onselect={openNote}
+          ondropnote={(id, folderId) => void handleNoteDrop(id, folderId)}
+          ondropfolder={(a, b) => void handleFolderDrop(a, b, 'inside')}
+          ondraghover={(id) => (hover = { id, position: id ? 'inside' : null })}
         />
       {/if}
     {/each}
@@ -513,6 +595,10 @@
     color: var(--text);
   }
 
+  .view--drop {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
   .view--active {
     background: var(--accent-soft);
     color: var(--text);
@@ -544,6 +630,17 @@
 
   .tree:focus {
     outline: none;
+  }
+
+  /* There is always some empty tree below the last row to drop on or click. */
+  .tree::after {
+    content: '';
+    flex: 0 0 calc(var(--row-height) * 1.5);
+  }
+
+  .tree--drop {
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
   }
 
   .empty {

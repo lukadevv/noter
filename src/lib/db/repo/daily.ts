@@ -1,6 +1,6 @@
 import { db } from '../db'
 import { ROOT, type Note } from '../schema'
-import { createNote, deleteNoteForever, updateNote, type NewNoteInput } from './notes'
+import { createNote, deleteNoteForever, restoreNote, type NewNoteInput } from './notes'
 import { dayKey } from '$lib/utils/dates'
 import type { DailyNoteSettings } from './settings'
 
@@ -39,7 +39,7 @@ export async function openDailyNote(
 ): Promise<Note> {
   const existing = await findDailyNote(key)
   if (existing) {
-    if (existing.deletedAt > 0) await updateNote(existing.id, { deletedAt: 0 })
+    if (existing.deletedAt > 0) await restoreNote(existing.id)
     return existing
   }
 

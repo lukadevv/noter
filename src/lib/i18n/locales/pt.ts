@@ -24,6 +24,7 @@ const pt: Messages = {
     hoursAgo: 'há {count} h',
     daysAgo: 'há {count} d',
     back: 'Voltar',
+    imageNote: 'Imagem',
   },
 
   sidebar: {
@@ -55,6 +56,7 @@ const pt: Messages = {
     defaultFolderName: 'Nova pasta',
     encryptedFolder: 'Pasta criptografada',
     rename: 'Renomear',
+    folders: 'Pastas',
   },
 
   list: {
@@ -112,6 +114,10 @@ const pt: Messages = {
     lockedHint: 'Bloqueada - toque no cadeado para editar',
     lockedToast: 'Nota bloqueada para não ser alterada por engano.',
     unlockedToast: 'Nota desbloqueada para edição.',
+    image: {
+      remove: 'Remover imagem',
+      removed: 'Imagem removida.',
+    },
   },
 
   board: {
@@ -519,7 +525,7 @@ const pt: Messages = {
     title: 'Aparência da pasta',
     icon: 'Ícone',
     accent: 'Destaque',
-    accentHint: 'O destaque da pasta tinge a interface enquanto você está dentro dela, sem mudar seu tema.',
+    accentHint: 'A pasta, sua lista e suas notas usam esta cor. O resto do app mantém seu tema.',
     noAccent: 'Sem destaque',
   },
 
@@ -665,6 +671,8 @@ const pt: Messages = {
     folderLocked: 'Desbloqueie a pasta primeiro.',
     backupNeedsPassphrase: 'O backup criptografado precisa da senha - faça-o nas Configurações.',
     secretsSkipped: 'As entradas de cofre deste backup pertencem a outro cofre e não foram importadas.',
+    noteUnfiled: 'A nota saiu da pasta.',
+    folderMoved: 'Pasta movida.',
   },
 
   menu: {
@@ -927,6 +935,8 @@ const pt: Messages = {
     minutes: 'Minutos',
     seconds: 'Segundos',
     deletePresetTitle: 'Excluir “{label}”?',
+    stopAll: 'Parar todos',
+    stopForGood: 'Parar e não repetir',
   },
 
   sounds: {

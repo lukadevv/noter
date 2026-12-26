@@ -25,6 +25,7 @@ const ko: Messages = {
     hoursAgo: '{count}시간 전',
     daysAgo: '{count}일 전',
     back: '뒤로',
+    imageNote: '이미지',
   },
 
   sidebar: {
@@ -56,6 +57,7 @@ const ko: Messages = {
     defaultFolderName: '새 폴더',
     encryptedFolder: '암호화된 폴더',
     rename: '이름 바꾸기',
+    folders: '폴더',
   },
 
   list: {
@@ -113,6 +115,10 @@ const ko: Messages = {
     lockedHint: '잠김 - 자물쇠를 눌러 편집하세요',
     lockedToast: '노트를 잠갔습니다. 실수로 바뀌지 않습니다.',
     unlockedToast: '노트 잠금을 해제했습니다.',
+    image: {
+      remove: '이미지 제거',
+      removed: '이미지를 제거했습니다.',
+    },
   },
 
   board: {
@@ -512,7 +518,7 @@ const ko: Messages = {
     title: '폴더 모양',
     icon: '아이콘',
     accent: '강조색',
-    accentHint: '그 폴더 안에 있는 동안에만 강조색이 화면에 반영되며, 테마 자체는 바뀌지 않습니다.',
+    accentHint: '폴더와 그 목록, 노트에 이 색이 적용됩니다. 앱의 나머지는 테마를 그대로 유지합니다.',
     noAccent: '강조색 없음',
   },
 
@@ -649,6 +655,8 @@ const ko: Messages = {
     folderLocked: '먼저 폴더 잠금을 해제하세요.',
     backupNeedsPassphrase: '암호화된 백업에는 암호가 필요합니다. 설정에서 실행하세요.',
     secretsSkipped: '이 백업의 보관함 항목은 다른 보관함의 것이라 가져오지 않았습니다.',
+    noteUnfiled: '노트를 폴더에서 꺼냈습니다.',
+    folderMoved: '폴더를 옮겼습니다.',
   },
 
   menu: {
@@ -894,6 +902,8 @@ const ko: Messages = {
     minutes: '분',
     seconds: '초',
     deletePresetTitle: '“{label}”을(를) 삭제할까요?',
+    stopAll: '모두 정지',
+    stopForGood: '정지하고 반복 안 함',
   },
 
   sounds: {

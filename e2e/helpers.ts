@@ -213,6 +213,23 @@ export async function folderMenu(page: Page, row: Locator, item: string | RegExp
   await page.getByTestId('menu-item').filter({ hasText: item }).click()
 }
 
+/** The passphrase `encryptFolder` uses. */
+export const PASSPHRASE = 'a decent folder passphrase'
+
+/** Encrypts the folder in `row` and waits for the notes to be rewritten. */
+export async function encryptFolder(page: Page, row: Locator) {
+  await folderMenu(page, row, 'Encrypt folder')
+  await expect(page.getByTestId('folder-lock')).toBeVisible()
+
+  await page.getByLabel('Passphrase', { exact: true }).fill(PASSPHRASE)
+  await page.getByLabel('Repeat it').fill(PASSPHRASE)
+  await page.getByTestId('ack-no-recovery').check()
+  await page.getByRole('button', { name: 'Encrypt folder' }).click()
+
+  await expect(page.getByTestId('toast').filter({ hasText: 'encrypted' })).toBeVisible()
+  await expect(page.getByTestId('folder-lock')).toBeHidden()
+}
+
 /** Opens the current note's action menu and clicks one of its items. */
 export async function noteMenu(page: Page, item: string | RegExp): Promise<void> {
   await page.getByTestId('note-menu').click()

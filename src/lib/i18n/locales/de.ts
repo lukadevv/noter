@@ -24,6 +24,7 @@ const de: Messages = {
     hoursAgo: 'vor {count} Std.',
     daysAgo: 'vor {count} T.',
     back: 'Zurück',
+    imageNote: 'Bild',
   },
 
   sidebar: {
@@ -55,6 +56,7 @@ const de: Messages = {
     defaultFolderName: 'Neuer Ordner',
     encryptedFolder: 'Verschlüsselter Ordner',
     rename: 'Umbenennen',
+    folders: 'Ordner',
   },
 
   list: {
@@ -112,6 +114,10 @@ const de: Messages = {
     lockedHint: 'Gesperrt – tippe auf das Schloss zum Bearbeiten',
     lockedToast: 'Notiz gesperrt, sie lässt sich nicht mehr versehentlich ändern.',
     unlockedToast: 'Notiz zum Bearbeiten entsperrt.',
+    image: {
+      remove: 'Bild entfernen',
+      removed: 'Bild entfernt.',
+    },
   },
 
   board: {
@@ -522,7 +528,7 @@ const de: Messages = {
     icon: 'Symbol',
     accent: 'Akzent',
     accentHint:
-      'Der Akzent des Ordners färbt die Oberfläche, solange du darin bist, ohne dein Design zu ändern.',
+      'Der Ordner, seine Liste und seine Notizen nehmen diese Farbe an. Der Rest der App behält dein Design.',
     noAccent: 'Kein Akzent',
   },
 
@@ -675,6 +681,8 @@ const de: Messages = {
       'Die verschlüsselte Sicherung braucht ihre Passphrase – starte sie in den Einstellungen.',
     secretsSkipped:
       'Die Tresoreinträge dieser Sicherung gehören zu einem anderen Tresor und wurden nicht importiert.',
+    noteUnfiled: 'Notiz aus dem Ordner genommen.',
+    folderMoved: 'Ordner verschoben.',
   },
 
   menu: {
@@ -937,6 +945,8 @@ const de: Messages = {
     minutes: 'Minuten',
     seconds: 'Sekunden',
     deletePresetTitle: '„{label}“ löschen?',
+    stopAll: 'Alle stoppen',
+    stopForGood: 'Stoppen, nicht wiederholen',
   },
 
   sounds: {

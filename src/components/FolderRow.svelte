@@ -7,6 +7,9 @@
   import { menu } from '$lib/stores/menu.svelte'
   import { keyring } from '$lib/crypto/keyring.svelte'
   import { folderMenuItems } from '$lib/menus/folder'
+  import { theme } from '$lib/stores/theme.svelte'
+  import { ui } from '$lib/stores/ui.svelte'
+  import { folderAccent } from '$lib/theme/apply'
 
   interface Props {
     node: FolderNode
@@ -80,6 +83,7 @@
   function onDragStart(event: DragEvent) {
     event.dataTransfer?.setData('application/x-noter-folder', node.id)
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+    ui.dragging = { kind: 'folder', id: node.id }
   }
 
   /**
@@ -169,7 +173,7 @@
   class:row--inside={dropTarget === 'inside'}
   class:row--before={dropTarget === 'before'}
   class:row--after={dropTarget === 'after'}
-  style="--depth: {node.depth}"
+  style="--depth: {node.depth}; {folderAccent(node.color, theme.tokens) ?? ''}"
   draggable={!renaming}
   role="treeitem"
   tabindex="-1"
@@ -179,7 +183,10 @@
   ondragover={onDragOver}
   ondragleave={onDragLeave}
   ondrop={onDrop}
-  ondragend={() => ondraghover(null, null)}
+  ondragend={() => {
+    ui.dragging = null
+    ondraghover(null, null)
+  }}
   onkeydown={onKeydown}
   use:contextmenu={() => (renaming ? [] : folderMenuItems(node.id, { onrename: startRename }))}
 >

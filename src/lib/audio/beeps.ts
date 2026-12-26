@@ -127,6 +127,11 @@ export function patternMs(recipe: SoundRecipe): number {
 
 type AudioContextCtor = typeof AudioContext
 
+/** How long a ringing alarm waits before trying again while sound is not allowed yet. */
+const RETRY_MS = 500
+
+const DEFAULT_RING_MS = 60_000
+
 class AlarmPlayer {
   #ctx: AudioContext | null = null
   #loops = new Map<string, { stop: () => void }>()
@@ -154,8 +159,8 @@ class AlarmPlayer {
     return this.#ctx?.state === 'running'
   }
 
-  /** Plays one pass of a pattern. Returns when it would finish, in ms. */
-  #playOnce(recipe: SoundRecipe, volume: number): number {
+  /** Plays one pass of a pattern through `output`. Returns when it would finish, in ms. */
+  #playOnce(recipe: SoundRecipe, volume: number, output?: AudioNode): number {
     const ctx = this.#context()
     if (!ctx) return patternMs(recipe)
     const start = ctx.currentTime + 0.02
@@ -174,7 +179,7 @@ class AlarmPlayer {
       gain.gain.exponentialRampToValueAtTime(peak, t0 + attack)
       gain.gain.setValueAtTime(peak, t0 + Math.max(attack, step - release))
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack + 0.01, step - release) + release)
-      osc.connect(gain).connect(ctx.destination)
+      osc.connect(gain).connect(output ?? ctx.destination)
       osc.start(t0)
       osc.stop(t0 + step + release + 0.05)
     })
@@ -194,21 +199,45 @@ class AlarmPlayer {
   /**
    * Repeats a sound until `stop` is called or `maxMs` passes, whichever is
    * first. Keyed so the same alarm never rings twice over itself.
+   *
+   * Each alarm plays through its own output, so stopping it cuts what is
+   * already sounding instead of letting the current pattern run out.
    */
-  ring(key: string, recipe: SoundRecipe, volume = 1, maxMs = 60_000): void {
+  ring(key: string, recipe: SoundRecipe, volume = 1, maxMs = DEFAULT_RING_MS): void {
     if (this.#loops.has(key)) return
     this.unlock()
-    const until = Date.now() + maxMs
+    // Without a usable limit (a damaged setting) the alarm would never end.
+    const until = Date.now() + (maxMs > 0 && Number.isFinite(maxMs) ? maxMs : DEFAULT_RING_MS)
+    const ctx = this.#context()
+    const output = ctx?.createGain() ?? null
+    if (ctx) output?.connect(ctx.destination)
     let timer: ReturnType<typeof setTimeout> | undefined
     const loop = () => {
       if (Date.now() > until) {
         this.stop(key)
         return
       }
-      timer = setTimeout(loop, this.#playOnce(recipe, volume))
+      // While the browser holds sound back, beeps would pile up on a clock that
+      // does not move and burst out all together once it is let go.
+      if (ctx && ctx.state !== 'running') {
+        this.unlock()
+        timer = setTimeout(loop, RETRY_MS)
+        return
+      }
+      timer = setTimeout(loop, this.#playOnce(recipe, volume, output ?? undefined))
     }
-    this.#loops.set(key, { stop: () => clearTimeout(timer) })
+    this.#loops.set(key, {
+      stop: () => {
+        clearTimeout(timer)
+        output?.disconnect()
+      },
+    })
     loop()
+  }
+
+  /** The alarms sounding in this window. */
+  get ringing(): string[] {
+    return [...this.#loops.keys()]
   }
 
   stop(key: string): void {

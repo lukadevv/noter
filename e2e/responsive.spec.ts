@@ -49,6 +49,9 @@ test.describe('narrow layout', () => {
     await page.locator('.cm-content').click()
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.press('Enter')
+    // CodeMirror holds Enter back for a moment on Android, in case it belongs to
+    // the on-screen keyboard; typed straight after it, the slash would beat it.
+    await expect(page.locator('.cm-line')).toHaveCount(2)
     await insertBlock(page, 'board')
     await expect(page.getByTestId('board-block')).toBeVisible()
     // A board is wider than a phone; it scrolls inside itself, not the page.

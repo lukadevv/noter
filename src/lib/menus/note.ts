@@ -27,11 +27,12 @@ export function folderTargets(run: (folderId: string) => void, current?: string)
   ]
 }
 
-function trashWithUndo(id: string) {
-  void notes.trash(id)
+/** Moves a note to the trash and offers to take it back. */
+export function trashWithUndo(id: string): void {
+  const undo = notes.trash(id)
   ui.toast(t('toast.movedToTrash'), 'info', {
     label: t('toast.undo'),
-    run: () => void notes.restore(id),
+    run: () => void undo.then((restore) => restore()),
   })
 }
 
@@ -63,7 +64,7 @@ export function noteMenuItems(note: Note, options: NoteMenuOptions = {}): MenuIt
   return [
     {
       id: 'pin',
-      label: t(note.pinned ? 'note.menu.unpin' : 'note.menu.pin'),
+      label: t(note.pinned || note.pinnedInFolder ? 'note.menu.unpin' : 'note.menu.pin'),
       icon: 'pin',
       run: () => void notes.togglePin(id),
     },

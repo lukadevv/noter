@@ -1,7 +1,6 @@
 <script lang="ts">
   import Icon from '../Icon.svelte'
   import { timers } from '$lib/timers/store.svelte'
-  import { alarm } from '$lib/audio/beeps'
   import { portal } from '$lib/ui/portal'
   import { fadeIn, pop } from '$lib/ui/motion.svelte'
   import { t } from '$lib/i18n/index.svelte'
@@ -49,10 +48,24 @@
         <div class="snooze">
           <button class="btn" onclick={() => void timers.snooze(first.id, 1)}>+1 min</button>
           <button class="btn" onclick={() => void timers.snooze(first.id, 5)}>+5 min</button>
-          <button class="btn btn--ghost" onclick={() => alarm.stop(first.id)}>
+          <button
+            class="btn btn--ghost"
+            disabled={first.silenced === 1}
+            onclick={() => void timers.silence(first.id)}
+          >
             <Icon name="volume-x" size={14} />{t('timers.silence')}
           </button>
         </div>
+        {#if first.repeat}
+          <button class="btn btn--ghost" onclick={() => void timers.cancel(first.id)}>
+            {t('timers.stopForGood')}
+          </button>
+        {/if}
+        {#if timers.ringing.length > 1}
+          <button class="btn btn--ghost" onclick={() => void timers.dismissAll()}>
+            {t('timers.stopAll')}
+          </button>
+        {/if}
       </div>
     </div>
   </div>

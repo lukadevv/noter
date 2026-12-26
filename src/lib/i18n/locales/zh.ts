@@ -28,6 +28,7 @@ const zh: Messages = {
     hoursAgo: '{count} 小时前',
     daysAgo: '{count} 天前',
     back: '返回',
+    imageNote: '图片',
   },
 
   sidebar: {
@@ -58,6 +59,7 @@ const zh: Messages = {
     defaultFolderName: '新建文件夹',
     encryptedFolder: '已加密的文件夹',
     rename: '重命名',
+    folders: '文件夹',
   },
 
   list: {
@@ -115,6 +117,10 @@ const zh: Messages = {
     lockedHint: '已锁定--点按锁图标即可编辑',
     lockedToast: '笔记已锁定，不会被误改。',
     unlockedToast: '笔记已解锁，可以编辑。',
+    image: {
+      remove: '移除图片',
+      removed: '图片已移除。',
+    },
   },
 
   board: {
@@ -512,7 +518,7 @@ const zh: Messages = {
     title: '文件夹外观',
     icon: '图标',
     accent: '强调色',
-    accentHint: '进入该文件夹时，它的强调色会为界面染色，但不会改变你的主题。',
+    accentHint: '文件夹、它的列表和其中的笔记会使用这个颜色，应用的其余部分保持你的主题。',
     noAccent: '无强调色',
   },
 
@@ -645,6 +651,8 @@ const zh: Messages = {
     folderLocked: '请先解锁文件夹。',
     backupNeedsPassphrase: '加密备份需要密码--请在设置中运行。',
     secretsSkipped: '此备份中的保险库条目属于另一个保险库，未导入。',
+    noteUnfiled: '笔记已移出文件夹。',
+    folderMoved: '文件夹已移动。',
   },
 
   menu: {
@@ -889,6 +897,8 @@ const zh: Messages = {
     minutes: '分钟',
     seconds: '秒',
     deletePresetTitle: '删除“{label}”？',
+    stopAll: '全部停止',
+    stopForGood: '停止且不再重复',
   },
 
   sounds: {

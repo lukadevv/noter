@@ -24,6 +24,7 @@ const fr: Messages = {
     hoursAgo: 'il y a {count} h',
     daysAgo: 'il y a {count} j',
     back: 'Retour',
+    imageNote: 'Image',
   },
 
   sidebar: {
@@ -55,6 +56,7 @@ const fr: Messages = {
     defaultFolderName: 'Nouveau dossier',
     encryptedFolder: 'Dossier chiffré',
     rename: 'Renommer',
+    folders: 'Dossiers',
   },
 
   list: {
@@ -112,6 +114,10 @@ const fr: Messages = {
     lockedHint: 'Verrouillée - touchez le cadenas pour modifier',
     lockedToast: 'Note verrouillée : elle ne peut plus être modifiée par erreur.',
     unlockedToast: 'Note déverrouillée pour modification.',
+    image: {
+      remove: 'Retirer l’image',
+      removed: 'Image retirée.',
+    },
   },
 
   board: {
@@ -524,7 +530,8 @@ const fr: Messages = {
     title: 'Apparence du dossier',
     icon: 'Icône',
     accent: 'Accent',
-    accentHint: 'L’accent du dossier teinte l’interface pendant que vous y êtes, sans changer votre thème.',
+    accentHint:
+      'Le dossier, sa liste et ses notes prennent cette couleur. Le reste de l’app garde votre thème.',
     noAccent: 'Aucun accent',
   },
 
@@ -673,6 +680,8 @@ const fr: Messages = {
       'La sauvegarde chiffrée a besoin de sa phrase secrète - lancez-la depuis les Réglages.',
     secretsSkipped:
       'Les entrées de coffre de cette sauvegarde appartiennent à un autre coffre et n’ont pas été importées.',
+    noteUnfiled: 'Note sortie de son dossier.',
+    folderMoved: 'Dossier déplacé.',
   },
 
   menu: {
@@ -935,6 +944,8 @@ const fr: Messages = {
     minutes: 'Minutes',
     seconds: 'Secondes',
     deletePresetTitle: 'Supprimer « {label} » ?',
+    stopAll: 'Tout arrêter',
+    stopForGood: 'Arrêter sans répéter',
   },
 
   sounds: {

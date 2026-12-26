@@ -28,7 +28,10 @@ class UiStore {
   pane = $state<Pane>('list')
   narrow = $state(false)
   toasts = $state<Toast[]>([])
-  /** Set while a drag is in flight so drop targets can light up. */
+  /**
+   * What is being dragged. Browsers hide a drag's data until it is dropped, so
+   * this is how a target knows beforehand whether the drop would do anything.
+   */
   dragging = $state<{ kind: 'note' | 'folder'; id: string } | null>(null)
 
   showPane(pane: Pane): void {

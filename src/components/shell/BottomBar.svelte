@@ -5,11 +5,9 @@
   import { ui } from '$lib/stores/ui.svelte'
   import { alerts } from '$lib/stores/alerts.svelte'
   import { t } from '$lib/i18n/index.svelte'
-  import { theme } from '$lib/stores/theme.svelte'
-  import { accentStyle } from '$lib/theme/apply'
 </script>
 
-<nav class="bar" aria-label={t('nav.main')} data-tour="nav" style={accentStyle(theme.tokens)}>
+<nav class="bar" aria-label={t('nav.main')} data-tour="nav">
   {#each SECTIONS as entry (entry.id)}
     {@const count = alerts.countFor(entry.id)}
     <button

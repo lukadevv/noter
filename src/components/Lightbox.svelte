@@ -2,11 +2,13 @@
   import Icon from './Icon.svelte'
   import { lightbox } from '$lib/stores/lightbox.svelte'
   import { assetUrl } from '$lib/images/urls'
-  import { getAsset } from '$lib/db/repo/assets'
-  import { ui } from '$lib/stores/ui.svelte'
+  import { copyImage } from '$lib/images/clipboard'
   import { t } from '$lib/i18n/index.svelte'
 
+  let dialog = $state<HTMLElement | null>(null)
   let url = $state<string | null>(null)
+  /** The image is no longer stored on this device. */
+  let missing = $state(false)
   let zoom = $state(1)
   let pan = $state({ x: 0, y: 0 })
   let dragging = $state(false)
@@ -19,16 +21,32 @@
     zoom = 1
     pan = { x: 0, y: 0 }
     url = null
+    missing = false
     if (!id) return
     void assetUrl(id, 'full').then((resolved) => {
-      if (lightbox.currentId === id) url = resolved
+      if (lightbox.currentId !== id) return
+      url = resolved
+      missing = resolved === null
     })
+  })
+
+  // The viewer takes the keyboard while it is open: left in the editor, the
+  // arrow keys would move the cursor behind it and "0" would type a zero.
+  $effect(() => {
+    if (!lightbox.open || !dialog) return
+    const before = document.activeElement
+    dialog.focus({ preventScroll: true })
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true })
+    }
   })
 
   function onKeydown(event: KeyboardEvent) {
     if (!lightbox.open) return
-    if (event.key === 'Escape') lightbox.close()
-    else if (event.key === 'ArrowRight') lightbox.next()
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      lightbox.close()
+    } else if (event.key === 'ArrowRight') lightbox.next()
     else if (event.key === 'ArrowLeft') lightbox.previous()
     else if (event.key === '0') {
       zoom = 1
@@ -57,19 +75,6 @@
       y: dragOrigin.panY + (event.clientY - dragOrigin.y),
     }
   }
-
-  async function copyImage() {
-    const id = lightbox.currentId
-    if (!id) return
-    try {
-      const asset = await getAsset(id)
-      if (!asset) return
-      await navigator.clipboard.write([new ClipboardItem({ [asset.blob.type]: asset.blob })])
-      ui.toast(t('toast.imageCopied'), 'ok')
-    } catch {
-      ui.toast(t('toast.copyDenied'), 'warn')
-    }
-  }
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -78,14 +83,22 @@
   <div
     class="backdrop"
     data-testid="lightbox"
+    bind:this={dialog}
     role="dialog"
+    tabindex="-1"
     aria-modal="true"
     aria-label={t('lightbox.viewer')}
   >
     <div class="bar">
       <span class="counter faint numeric">{lightbox.index + 1} / {lightbox.ids.length}</span>
       <div class="spacer"></div>
-      <button class="btn btn--ghost btn--icon" aria-label={t('lightbox.copyImage')} onclick={copyImage}>
+      <button
+        class="btn btn--ghost btn--icon"
+        aria-label={t('lightbox.copyImage')}
+        onclick={() => {
+          if (lightbox.currentId) void copyImage(lightbox.currentId)
+        }}
+      >
         <Icon name="copy" size={16} />
       </button>
       <button
@@ -102,7 +115,8 @@
       class="stage"
       role="presentation"
       onclick={(e) => {
-        if (e.target === e.currentTarget) lightbox.close()
+        // Not the second half of a double-click on the image that opened this.
+        if (e.target === e.currentTarget && e.detail < 2) lightbox.close()
       }}
       onwheel={onWheel}
     >
@@ -138,7 +152,7 @@
           }}
         />
       {:else}
-        <p class="faint">{t('common.loading')}</p>
+        <p class="faint">{t(missing ? 'gallery.missing' : 'common.loading')}</p>
       {/if}
     </div>
   </div>
@@ -153,6 +167,10 @@
     flex-direction: column;
     background: color-mix(in oklab, var(--bg) 88%, black);
     backdrop-filter: blur(3px);
+  }
+
+  .backdrop:focus {
+    outline: none;
   }
 
   .bar {

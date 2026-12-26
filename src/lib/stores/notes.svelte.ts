@@ -80,6 +80,13 @@ class NotesStore {
   tree: FolderNode[] = $derived(buildTree(this.folders))
   visibleFolders: FolderNode[] = $derived(flattenTree(this.tree))
 
+  #folderColors: Map<string, string | null> = $derived(new Map(this.folders.map((f) => [f.id, f.color])))
+
+  /** The colour a folder gives to its row, its list and its notes; null for the theme's own. */
+  folderColor(folderId: string | null): string | null {
+    return folderId ? (this.#folderColors.get(folderId) ?? null) : null
+  }
+
   /** Note count per folder, including nested folders. */
   counts: Map<string, number> = $derived.by(() => {
     const direct = new Map<string, number>()
@@ -108,13 +115,16 @@ class NotesStore {
 
   /** "Which notes link here", keyed by target note id. */
   backlinks: Map<string, BacklinkEntry[]> = $derived.by(() =>
-    buildBacklinks(this.notes, (note) => notesRepo.derivedTitle(note)),
+    buildBacklinks(this.notes, (note) => notesRepo.textTitle(note)),
   )
 
   /** Note titles to ids, for resolving `[[wiki links]]`. */
   titleIndex: Map<string, string> = $derived.by(() => {
     const index = new Map<string, string>()
-    for (const note of this.notes) index.set(linkKey(notesRepo.derivedTitle(note)), note.id)
+    for (const note of this.notes) {
+      const title = notesRepo.textTitle(note)
+      if (title) index.set(linkKey(title), note.id)
+    }
     return index
   })
 
@@ -464,6 +474,23 @@ class NotesStore {
     if (encrypted && note) keyring.touch(note.folderId)
   }
 
+  /**
+   * Adds lines at the end of a note, reading its text fresh: an encrypted note's
+   * copy in the store is ciphertext, and writing that back would destroy it.
+   * Returns false when the note's folder is locked.
+   */
+  async appendTo(id: string, lines: string[]): Promise<boolean> {
+    await this.flushPending()
+    const note = await notesRepo.getNote(id)
+    if (!note) return true
+    const plain = note.encrypted === 1 ? await this.reveal(note) : note
+    if (!plain) return false
+    const body = plain.body.replace(/\s+$/, '')
+    this.editBody(id, `${body}${body ? '\n\n' : ''}${lines.join('\n')}`, plain.title)
+    await this.flushPending()
+    return true
+  }
+
   /** Plaintext of a note, or null when its folder is locked. */
   async reveal(note: Note): Promise<{ title: string; body: string } | null> {
     return revealNote(note)
@@ -485,10 +512,17 @@ class NotesStore {
     await notesRepo.updateNote(id, patch)
   }
 
-  async trash(id: string): Promise<void> {
+  /**
+   * Moves a note to the trash, which also unpins it. Resolves to an undo that
+   * puts it back as it was, pin included.
+   */
+  async trash(id: string): Promise<() => Promise<void>> {
     uiSound.play('delete')
-    await notesRepo.trashNote(id)
+    await this.flushPending()
+    const before = await notesRepo.trashNote(id)
     if (this.selectedNoteId === id) this.selectedNoteId = null
+    return () =>
+      notesRepo.restoreNote(id, { pinned: before?.pinned, pinnedInFolder: before?.pinnedInFolder })
   }
 
   async restore(id: string): Promise<void> {
@@ -511,9 +545,7 @@ class NotesStore {
   }
 
   async togglePin(id: string): Promise<void> {
-    const note = this.notes.find((n) => n.id === id)
-    if (!note) return
-    await notesRepo.updateNote(id, { pinned: note.pinned ? 0 : 1 })
+    await notesRepo.toggleNotePin(id)
   }
 
   // --- Wiki links ---------------------------------------------------------
@@ -547,7 +579,9 @@ class NotesStore {
    * this runs the note already carries its new title, so the old one is gone.
    */
   async retitle(id: string, from: string, title: string): Promise<number> {
-    if (linkKey(from) === linkKey(title) || !from.trim()) return 0
+    // Nothing to repoint from, or to: links to a note left without any title
+    // keep their text rather than turning into empty brackets.
+    if (linkKey(from) === linkKey(title) || !from.trim() || !title.trim()) return 0
 
     let updated = 0
     for (const other of this.notes) {
@@ -566,7 +600,7 @@ class NotesStore {
   async toggleTemplate(id: string): Promise<void> {
     const note = this.notes.find((n) => n.id === id)
     if (!note) return
-    await notesRepo.updateNote(id, { template: note.template ? 0 : 1 })
+    await notesRepo.setNoteFlags(id, { template: note.template ? 0 : 1 })
   }
 
   /** Creates a note from a template, expanding its `{{date}}`-style variables. */

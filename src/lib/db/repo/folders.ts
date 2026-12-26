@@ -109,7 +109,11 @@ export async function deleteFolder(id: string): Promise<void> {
   await db.transaction('rw', db.folders, db.notes, async () => {
     const notes = await db.notes.where('folderId').anyOf(ids).toArray()
     await db.notes.bulkPut(
-      notes.map((n) => (n.deletedAt ? n : { ...n, folderId: ROOT, deletedAt: ts, updatedAt: ts })),
+      notes.map((n) =>
+        n.deletedAt
+          ? n
+          : { ...n, folderId: ROOT, deletedAt: ts, pinned: 0, pinnedInFolder: 0, updatedAt: ts },
+      ),
     )
     await db.folders.bulkDelete(ids)
   })

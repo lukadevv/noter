@@ -230,6 +230,8 @@ export interface RunningTimer {
   repeat: Flag
   /** When it rang, 0 until then. Claimed in a transaction so only one tab rings. */
   firedAt: number
+  /** Its sound was turned off while it was ringing; it still waits to be dismissed. */
+  silenced?: Flag
   createdAt: number
   /** A plain countdown (absent in older rows) or one phase of a pomodoro. */
   kind?: 'timer' | 'pomodoro'

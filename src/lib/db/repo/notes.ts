@@ -3,6 +3,7 @@ import { ROOT, TRASH_RETENTION_DAYS, now, type Flag, type Note, type ViewMode } 
 import { uuid } from '$lib/utils/uuid'
 import { orderAfterLast, orderBetween } from '$lib/utils/order'
 import { isFenceLine, maskCode } from '$lib/md/fences'
+import { t } from '$lib/i18n/index.svelte'
 
 const DAY_MS = 86_400_000
 
@@ -64,11 +65,25 @@ export async function updateNote(id: string, patch: Partial<Note>): Promise<void
 }
 
 /**
- * Changes how a note behaves without counting as an edit: locking a note is
- * not writing in it, so it keeps its place in "recently modified".
+ * Changes how a note behaves without counting as an edit: locking or pinning a
+ * note is not writing in it, so it keeps its place in "recently modified".
  */
-export async function setNoteFlags(id: string, patch: Pick<Partial<Note>, 'editLock'>): Promise<void> {
+export async function setNoteFlags(
+  id: string,
+  patch: Pick<Partial<Note>, 'editLock' | 'pinned' | 'pinnedInFolder' | 'template'>,
+): Promise<void> {
   await db.notes.update(id, patch)
+}
+
+/** Flips a note's pin, wherever the note is - the archive included. */
+export async function toggleNotePin(id: string): Promise<void> {
+  await db.transaction('rw', db.notes, async () => {
+    const note = await db.notes.get(id)
+    if (!note || note.deletedAt > 0) return
+    // A note pinned the old way, in its folder only, also shows as pinned.
+    const pinned = note.pinned === 1 || note.pinnedInFolder === 1
+    await db.notes.update(id, { pinned: pinned ? 0 : 1, pinnedInFolder: 0 })
+  })
 }
 
 /**
@@ -105,12 +120,41 @@ export function sortForList(notes: Note[]): Note[] {
   })
 }
 
-export async function trashNote(id: string): Promise<void> {
-  await updateNote(id, { deletedAt: now() })
+/**
+ * Moves a note to the trash, and unpins it: a pin says "keep this at hand",
+ * which a deleted note no longer is. Returns the note as it was, so an undo can
+ * put the pin back.
+ */
+export async function trashNote(id: string): Promise<Note | undefined> {
+  return db.transaction('rw', db.notes, async () => {
+    const before = await db.notes.get(id)
+    if (!before) return undefined
+    const ts = now()
+    await db.notes.update(id, { deletedAt: ts, pinned: 0, pinnedInFolder: 0, updatedAt: ts })
+    return before
+  })
 }
 
-export async function restoreNote(id: string): Promise<void> {
-  await updateNote(id, { deletedAt: 0 })
+/**
+ * Takes a note out of the trash. Its folder may have been deleted meanwhile, in
+ * which case it comes back unfiled rather than inside a folder nobody can open.
+ */
+export async function restoreNote(
+  id: string,
+  pins: Partial<Pick<Note, 'pinned' | 'pinnedInFolder'>> = {},
+): Promise<void> {
+  await db.transaction('rw', db.notes, db.folders, async () => {
+    const note = await db.notes.get(id)
+    if (!note) return
+    const filed = note.folderId === ROOT || (await db.folders.get(note.folderId)) !== undefined
+    await db.notes.update(id, {
+      pinned: pins.pinned ?? 0,
+      pinnedInFolder: pins.pinnedInFolder ?? 0,
+      deletedAt: 0,
+      ...(filed ? {} : { folderId: ROOT }),
+      updatedAt: now(),
+    })
+  })
 }
 
 export async function deleteNoteForever(id: string): Promise<void> {
@@ -166,26 +210,49 @@ export async function moveNote(
   await updateNote(id, { ...patch, folderId, order })
 }
 
-/** First non-empty line of the body, used when a note has no explicit title. */
-export function derivedTitle(note: Pick<Note, 'title' | 'body'>): string {
+/** Images, in every form a note can hold them. Never words, so never a title or a preview. */
+const IMAGES = /!\[\[[^\]\n]*\]\]|!\[[^\]\n]*\]\([^)\n]*\)/g
+
+/** A link left with no text once the image inside it is taken out. */
+const EMPTY_LINKS = /\[\s*\]\([^)\n]*\)/g
+
+function withoutImages(text: string): string {
+  return text.replace(IMAGES, ' ').replace(EMPTY_LINKS, ' ')
+}
+
+/**
+ * The words a note is known by: its own title, or the first line that has any.
+ * Empty when there are none, which is what link matching needs - a note called
+ * "Untitled" by the interface is not a note titled "Untitled".
+ */
+export function textTitle(note: Pick<Note, 'title' | 'body'>): string {
   if (note.title.trim()) return note.title.trim()
   for (const line of note.body.split('\n')) {
     // A fence line is markup, not a title: a note that starts with a board
     // takes its title from the board's first column instead.
     if (isFenceLine(line)) continue
-    const text = line
-      .replace(/^#{1,6}\s+/, '')
-      .replace(/^[-*+]\s+(\[[ xX]\]\s+)?/, '')
+    const words = withoutImages(line)
+    const text = words
+      .replace(/^\s*#{1,6}\s+/, '')
+      .replace(/^\s*[-*+]\s+(\[[ xX]\]\s+)?/, '')
       .trim()
-    if (text) return text.slice(0, 120)
+    // Markup that only held an image (a quote mark, a list number) is not a title.
+    if (words !== line && !/[\p{L}\p{N}]/u.test(text.replace(/^\d+[.)]/, ''))) continue
+    if (text) return text.replace(/\s+/g, ' ').slice(0, 120)
   }
-  return 'Untitled'
+  return ''
+}
+
+/** What a note is called on screen: its words, or a name for a note without any. */
+export function derivedTitle(note: Pick<Note, 'title' | 'body'>): string {
+  const title = textTitle(note)
+  if (title) return title
+  return t(note.body.search(IMAGES) >= 0 ? 'common.imageNote' : 'common.untitled')
 }
 
 /** Plain-text preview for note lists, with markdown noise stripped out. */
 export function preview(body: string, max = 160): string {
-  const text = maskCode(body)
-    .replace(/!\[\[[^\]]+\]\]/g, ' ')
+  const text = withoutImages(maskCode(body))
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^[-*+]\s+(\[[ xX]\]\s+)?/gm, '')
     .replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, '$1')

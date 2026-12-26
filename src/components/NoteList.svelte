@@ -10,6 +10,7 @@
   import { emptyTrash } from '$lib/db/repo/notes'
   import { t } from '$lib/i18n/index.svelte'
   import { theme } from '$lib/stores/theme.svelte'
+  import { folderAccent } from '$lib/theme/apply'
 
   /** Kept in sync with the fixed row height in NoteListItem's styles. */
   const ROW_HEIGHT = 62
@@ -94,7 +95,7 @@
   }
 </script>
 
-<section class="list" data-testid="note-list">
+<section class="list" data-testid="note-list" style={folderAccent(notes.activeFolder?.color, theme.tokens)}>
   <header class="head">
     {#if ui.narrow}
       <button
@@ -208,11 +209,11 @@
           title={t('note.menu.trash')}
           aria-label={t('list.trashSelected')}
           onclick={async () => {
-            const ids = [...notes.marked]
-            const n = await notes.applyToMarked((id) => notes.trash(id))
+            const undo: (() => Promise<void>)[] = []
+            const n = await notes.applyToMarked(async (id) => void undo.push(await notes.trash(id)))
             ui.toast(t('toast.notesTrashed', { count: n }), 'info', {
               label: t('toast.undo'),
-              run: () => void Promise.all(ids.map((id) => notes.restore(id))),
+              run: () => void Promise.all(undo.map((restore) => restore())),
             })
           }}
         >

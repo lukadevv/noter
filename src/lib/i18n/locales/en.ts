@@ -39,6 +39,7 @@ export const en = {
     hoursAgo: '{count}h ago',
     daysAgo: '{count}d ago',
     back: 'Back',
+    imageNote: 'Image',
   },
 
   sidebar: {
@@ -69,6 +70,7 @@ export const en = {
     defaultFolderName: 'New folder',
     encryptedFolder: 'Encrypted folder',
     rename: 'Rename',
+    folders: 'Folders',
   },
 
   list: {
@@ -126,6 +128,10 @@ export const en = {
     lockedHint: 'Locked - tap the padlock to edit',
     lockedToast: 'Note locked, so it can’t be changed by accident.',
     unlockedToast: 'Note unlocked for editing.',
+    image: {
+      remove: 'Remove image',
+      removed: 'Image removed.',
+    },
   },
 
   board: {
@@ -512,7 +518,7 @@ export const en = {
     icon: 'Icon',
     accent: 'Accent',
     accentHint:
-      'The folder’s accent tints the interface while you are inside it, without changing your theme.',
+      'The folder, its list and its notes take this colour. The rest of the app keeps your theme.',
     noAccent: 'No accent',
   },
 
@@ -657,6 +663,8 @@ export const en = {
     folderLocked: 'Unlock the folder first.',
     backupNeedsPassphrase: 'The encrypted backup needs its passphrase - run it from Settings.',
     secretsSkipped: 'Vault entries in this backup belong to another vault and were not imported.',
+    noteUnfiled: 'Note taken out of its folder.',
+    folderMoved: 'Folder moved.',
   },
 
   menu: {
@@ -867,6 +875,8 @@ export const en = {
     minutes: 'Minutes',
     seconds: 'Seconds',
     deletePresetTitle: 'Delete “{label}”?',
+    stopAll: 'Stop all',
+    stopForGood: 'Stop and don’t repeat',
   },
   pomodoro: {
     title: 'Pomodoro',

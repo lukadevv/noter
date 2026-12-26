@@ -24,6 +24,7 @@ const es: Messages = {
     hoursAgo: 'hace {count} h',
     daysAgo: 'hace {count} d',
     back: 'Atrás',
+    imageNote: 'Imagen',
   },
 
   sidebar: {
@@ -55,6 +56,7 @@ const es: Messages = {
     defaultFolderName: 'Nueva carpeta',
     encryptedFolder: 'Carpeta cifrada',
     rename: 'Renombrar',
+    folders: 'Carpetas',
   },
 
   list: {
@@ -112,6 +114,10 @@ const es: Messages = {
     lockedHint: 'Bloqueada: tocá el candado para editar',
     lockedToast: 'Nota bloqueada: no se puede cambiar sin querer.',
     unlockedToast: 'Nota desbloqueada para editar.',
+    image: {
+      remove: 'Quitar imagen',
+      removed: 'Imagen quitada.',
+    },
   },
 
   board: {
@@ -523,7 +529,7 @@ const es: Messages = {
     title: 'Apariencia de la carpeta',
     icon: 'Icono',
     accent: 'Acento',
-    accentHint: 'El acento de la carpeta tiñe la interfaz mientras estás dentro, sin cambiar tu tema.',
+    accentHint: 'La carpeta, su lista y sus notas toman este color. El resto de la app mantiene tu tema.',
     noAccent: 'Sin acento',
   },
 
@@ -669,6 +675,8 @@ const es: Messages = {
     folderLocked: 'Primero desbloqueá la carpeta.',
     backupNeedsPassphrase: 'La copia cifrada necesita su contraseña: hacela desde Ajustes.',
     secretsSkipped: 'Las entradas de bóveda de esta copia pertenecen a otra bóveda y no se importaron.',
+    noteUnfiled: 'La nota quedó sin carpeta.',
+    folderMoved: 'Carpeta movida.',
   },
 
   menu: {
@@ -931,6 +939,8 @@ const es: Messages = {
     minutes: 'Minutos',
     seconds: 'Segundos',
     deletePresetTitle: '¿Eliminar “{label}”?',
+    stopAll: 'Detener todas',
+    stopForGood: 'Detener y no repetir',
   },
 
   sounds: {

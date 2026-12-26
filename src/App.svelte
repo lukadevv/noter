@@ -27,14 +27,10 @@
   import { snapshot } from '$lib/db/repo/versions'
   import { purgeExpiredTrash } from '$lib/db/repo/notes'
   import * as notesRepo from '$lib/db/repo/notes'
-  import { purgeOrphanAssets, referencedAssetIds } from '$lib/db/repo/assets'
+  import { purgeOrphanAssets } from '$lib/db/repo/assets'
   import { requestPersistence } from '$lib/db/db'
-  import { lightbox } from '$lib/stores/lightbox.svelte'
   import { todayKey } from '$lib/db/repo/daily'
   import { t } from '$lib/i18n/index.svelte'
-  import { ACCENT_KEYS, applyTokens, clearTokens } from '$lib/theme/apply'
-  import { deriveAccentTokens } from '$lib/theme/tokens'
-  import { hexToOklch } from '$lib/theme/oklch'
   import { FolderLockedError } from '$lib/crypto/keyring.svelte'
 
   let paletteOpen = $state(false)
@@ -239,26 +235,6 @@
     }
   })
 
-  /**
-   * A folder with its own accent tints the interface while you are inside it,
-   * which means in Notes: the other sections keep the theme's accent, even
-   * though the folder is still the active one when you leave. Only the accent family is overridden, so surfaces and text still come from
-   * the active theme and contrast stays predictable.
-   */
-  $effect(() => {
-    const color = ui.section === 'notes' ? (notes.activeFolder?.color ?? null) : null
-    const root = document.documentElement
-    if (!color) {
-      clearTokens(ACCENT_KEYS, root)
-      return
-    }
-    const parsed = hexToOklch(color)
-    if (!parsed) return
-    const mode = theme.tokens['color-scheme'] === 'light' ? 'light' : 'dark'
-    applyTokens(deriveAccentTokens(parsed, mode), root)
-    return () => clearTokens(ACCENT_KEYS, root)
-  })
-
   /** Nothing may be lost on tab switch, navigation away or app close. */
   function flushAll() {
     // Fire-and-forget by necessity: an unload handler cannot await an IndexedDB
@@ -266,19 +242,6 @@
     // completes, which is why all three are wired up.
     void notes.flushPending()
     theme.flush()
-  }
-
-  /**
-   * Images rendered inside the editor are CodeMirror widgets, outside Svelte's
-   * tree, so their clicks are caught here rather than by a component handler.
-   */
-  function onImageClick(event: MouseEvent) {
-    const target = event.target
-    if (!(target instanceof HTMLImageElement)) return
-    const assetId = target.dataset.asset
-    if (!assetId || !target.closest('.cm-editor')) return
-    const body = notes.activeNote?.body ?? ''
-    lightbox.show(referencedAssetIds(body), assetId)
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -339,7 +302,6 @@
 
 <svelte:window
   onkeydown={onKeydown}
-  onclick={onImageClick}
   onbeforeunload={flushAll}
   onpagehide={flushAll}
   onvisibilitychange={() => {

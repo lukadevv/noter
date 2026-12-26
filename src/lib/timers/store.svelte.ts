@@ -73,7 +73,7 @@ class TimersStore {
       }),
       liveQuery(() => db.timers.toArray()).subscribe((timers) => {
         this.running = timers.sort((a, b) => a.createdAt - b.createdAt)
-        this.#syncSound()
+        void this.#syncSound()
         reminders.poke()
       }),
       liveQuery(() => db.sounds.toArray()).subscribe((sounds) => {
@@ -201,6 +201,7 @@ class TimersStore {
   }
 
   async addTime(id: string, seconds: number): Promise<void> {
+    alarm.stop(id)
     const timer = await db.timers.get(id)
     if (!timer) return
     if (timer.pausedRemaining !== null) {
@@ -213,19 +214,19 @@ class TimersStore {
     await db.timers.update(id, {
       endAt,
       firedAt: 0,
+      silenced: 0,
       seconds: timer.firedAt ? seconds : timer.seconds + seconds,
     })
-    alarm.stop(id)
     void this.#scheduleNative({ ...timer, endAt })
   }
 
   async restart(id: string): Promise<void> {
+    alarm.stop(id)
     alarm.unlock()
     const timer = await db.timers.get(id)
     if (!timer) return
     const endAt = Date.now() + timer.seconds * 1000
-    await db.timers.update(id, { endAt, pausedRemaining: null, firedAt: 0 })
-    alarm.stop(id)
+    await db.timers.update(id, { endAt, pausedRemaining: null, firedAt: 0, silenced: 0 })
     void this.#scheduleNative({ ...timer, endAt })
   }
 
@@ -237,11 +238,28 @@ class TimersStore {
 
   /** Stops a ringing timer: a repeating one starts over, anything else is done. */
   async dismiss(id: string): Promise<void> {
-    const timer = await db.timers.get(id)
+    // Silence comes first: whatever happens to the rest, the noise ends now.
     alarm.stop(id)
+    const timer = await db.timers.get(id)
     if (timer?.kind === 'pomodoro') await this.#advancePomodoro(timer, false)
     else if (timer?.repeat) await this.restart(id)
     else await this.cancel(id)
+  }
+
+  /** Stops everything that is ringing, each the way its own Stop would. */
+  async dismissAll(): Promise<void> {
+    const ids = this.ringing.map((timer) => timer.id)
+    for (const id of ids) alarm.stop(id)
+    for (const id of ids) await this.dismiss(id)
+  }
+
+  /**
+   * Turns off the sound and leaves the alarm on screen. Stored with the timer,
+   * because the window making the noise may be another one.
+   */
+  async silence(id: string): Promise<void> {
+    alarm.stop(id)
+    await db.timers.update(id, { silenced: 1 })
   }
 
   // --- Pomodoro ---------------------------------------------------------------
@@ -346,6 +364,8 @@ class TimersStore {
     }
     alarm.ring(id, this.recipe(claimed.soundId), settings.volume, settings.ringSeconds * 1000)
     this.#notifyFired(claimed)
+    // It may have been stopped in another window between being claimed and now.
+    void this.#syncSound()
   }
 
   #notifyFired(timer: RunningTimer): void {
@@ -357,10 +377,19 @@ class TimersStore {
     })
   }
 
-  /** Stops the sound of timers that stopped ringing in another tab. */
-  #syncSound(): void {
-    const ringing = new Set(this.ringing.map((t) => t.id))
-    for (const timer of this.running) if (!ringing.has(timer.id)) alarm.stop(timer.id)
+  /**
+   * Stops every alarm sounding in this window that should not be: stopped,
+   * snoozed, silenced or deleted from another window.
+   *
+   * Goes by what is sounding, not by the list of timers - a stopped timer is no
+   * longer in that list - and by the database, because the list can be a moment
+   * behind and would silence an alarm that has only just started.
+   */
+  async #syncSound(): Promise<void> {
+    for (const id of alarm.ringing) {
+      const timer = await db.timers.get(id).catch(() => undefined)
+      if (!timer?.firedAt || timer.silenced) alarm.stop(id)
+    }
   }
 
   async #scheduleNative(timer: RunningTimer): Promise<void> {

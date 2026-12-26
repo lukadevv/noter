@@ -25,6 +25,7 @@ const ja: Messages = {
     hoursAgo: '{count} 時間前',
     daysAgo: '{count} 日前',
     back: '戻る',
+    imageNote: '画像',
   },
 
   sidebar: {
@@ -56,6 +57,7 @@ const ja: Messages = {
     defaultFolderName: '新しいフォルダ',
     encryptedFolder: '暗号化されたフォルダ',
     rename: '名前を変更',
+    folders: 'フォルダー',
   },
 
   list: {
@@ -113,6 +115,10 @@ const ja: Messages = {
     lockedHint: 'ロック中 - 鍵をタップすると編集できます',
     lockedToast: 'ノートをロックしました。誤って変更されません。',
     unlockedToast: 'ノートのロックを解除しました。',
+    image: {
+      remove: '画像を削除',
+      removed: '画像を削除しました。',
+    },
   },
 
   board: {
@@ -513,8 +519,7 @@ const ja: Messages = {
     title: 'フォルダの外観',
     icon: 'アイコン',
     accent: 'アクセント',
-    accentHint:
-      'そのフォルダにいる間だけ、フォルダのアクセント色が画面に反映されます。テーマ自体は変わりません。',
+    accentHint: 'フォルダー、その一覧とノートがこの色になります。アプリのほかの部分はテーマのままです。',
     noAccent: 'アクセントなし',
   },
 
@@ -654,6 +659,8 @@ const ja: Messages = {
     folderLocked: '先にフォルダのロックを解除してください。',
     backupNeedsPassphrase: '暗号化バックアップにはパスフレーズが必要です。設定から実行してください。',
     secretsSkipped: 'このバックアップの金庫項目は別の金庫のもののため、インポートされませんでした。',
+    noteUnfiled: 'ノートをフォルダーから出しました。',
+    folderMoved: 'フォルダーを移動しました。',
   },
 
   menu: {
@@ -898,6 +905,8 @@ const ja: Messages = {
     minutes: '分',
     seconds: '秒',
     deletePresetTitle: '「{label}」を削除しますか？',
+    stopAll: 'すべて停止',
+    stopForGood: '停止して繰り返さない',
   },
 
   sounds: {

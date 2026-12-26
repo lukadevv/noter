@@ -31,6 +31,7 @@ const ar: Messages = {
     hoursAgo: 'قبل {count} ساعة',
     daysAgo: 'قبل {count} يوم',
     back: 'رجوع',
+    imageNote: 'صورة',
   },
 
   sidebar: {
@@ -62,6 +63,7 @@ const ar: Messages = {
     defaultFolderName: 'مجلد جديد',
     encryptedFolder: 'مجلد مشفَّر',
     rename: 'إعادة تسمية',
+    folders: 'المجلدات',
   },
 
   list: {
@@ -119,6 +121,10 @@ const ar: Messages = {
     lockedHint: 'مقفلة - اضغط القفل للتحرير',
     lockedToast: 'قُفلت الملاحظة، فلن تتغير عن طريق الخطأ.',
     unlockedToast: 'أُلغي قفل الملاحظة للتحرير.',
+    image: {
+      remove: 'إزالة الصورة',
+      removed: 'أُزيلت الصورة.',
+    },
   },
 
   board: {
@@ -542,7 +548,7 @@ const ar: Messages = {
     title: 'مظهر المجلد',
     icon: 'الأيقونة',
     accent: 'لون التمييز',
-    accentHint: 'يصبغ لون المجلد الواجهة ما دمت داخله، دون تغيير سمتك.',
+    accentHint: 'يأخذ المجلد وقائمته وملاحظاته هذا اللون، ويحتفظ باقي التطبيق بسمتك.',
     noAccent: 'بلا لون تمييز',
   },
 
@@ -706,6 +712,8 @@ const ar: Messages = {
     folderLocked: 'افتح قفل المجلد أولًا.',
     backupNeedsPassphrase: 'النسخة المشفّرة تحتاج إلى عبارة المرور - شغّلها من الإعدادات.',
     secretsSkipped: 'إدخالات الخزنة في هذه النسخة تخص خزنة أخرى ولم تُستورد.',
+    noteUnfiled: 'أُخرجت الملاحظة من مجلدها.',
+    folderMoved: 'نُقل المجلد.',
   },
 
   menu: {
@@ -1035,6 +1043,8 @@ const ar: Messages = {
     minutes: 'دقائق',
     seconds: 'ثوانٍ',
     deletePresetTitle: 'حذف «{label}»؟',
+    stopAll: 'إيقاف الكل',
+    stopForGood: 'إيقاف دون تكرار',
   },
 
   sounds: {

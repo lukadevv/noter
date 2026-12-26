@@ -54,10 +54,15 @@ export const editorTheme = EditorView.theme({
     cursor: 'pointer',
   },
   '.cm-inline-image': {
+    position: 'relative',
     display: 'inline-block',
     verticalAlign: 'top',
     maxWidth: '100%',
     margin: '0.25em 0',
+    borderRadius: 'var(--radius)',
+    // Room for the remove button, however small the picture is.
+    minWidth: '38px',
+    minHeight: '38px',
   },
   '.cm-inline-image img': {
     maxWidth: 'min(100%, 26rem)',
@@ -66,6 +71,30 @@ export const editorTheme = EditorView.theme({
     border: '1px solid var(--border)',
     cursor: 'zoom-in',
   },
+  '.cm-inline-image--selected': { boxShadow: '0 0 0 2px var(--accent)' },
+  '.cm-inline-image-remove': {
+    position: 'absolute',
+    top: '6px',
+    insetInlineEnd: '6px',
+    display: 'grid',
+    placeItems: 'center',
+    width: '26px',
+    height: '26px',
+    padding: '0',
+    border: '1px solid var(--border)',
+    borderRadius: 'var(--radius-full)',
+    background: 'var(--surface-3)',
+    color: 'var(--text)',
+    cursor: 'pointer',
+  },
+  '.cm-inline-image-remove:hover': { color: 'var(--danger)', borderColor: 'var(--danger)' },
+  // Hidden until hovered only where hovering exists; a phone always shows it.
+  '@media (hover: hover) and (pointer: fine)': {
+    '.cm-inline-image-remove': { opacity: '0' },
+    '.cm-inline-image:hover .cm-inline-image-remove': { opacity: '1' },
+  },
+  // Images in a note locked for editing can be looked at, not removed.
+  '.cm-content[aria-readonly="true"] .cm-inline-image-remove': { display: 'none' },
   '.cm-wikilink': { color: 'var(--accent)', cursor: 'text' },
   '.cm-wikilink:hover': { textDecoration: 'underline', textUnderlineOffset: '3px' },
   // Locked notes follow links on a plain click, so they look clickable.
@@ -178,14 +207,23 @@ export const editorTheme = EditorView.theme({
     borderEndEndRadius: 'var(--radius)',
     paddingBottom: '4px',
   },
-  '.cm-inline-image--missing::after': {
-    content: '"missing image"',
+  '.cm-inline-image--missing img': { display: 'none' },
+  '.cm-inline-image--missing::before': {
+    content: 'attr(data-missing)',
     display: 'inline-block',
     padding: '0.2em 0.5em',
     border: '1px dashed var(--danger)',
     borderRadius: 'var(--radius-sm)',
     color: 'var(--danger)',
     fontSize: '0.85em',
+  },
+  // A small box leaves no corner for the button: it goes beside the text.
+  '.cm-inline-image--missing .cm-inline-image-remove': {
+    position: 'static',
+    display: 'inline-grid',
+    marginInlineStart: '4px',
+    verticalAlign: 'middle',
+    opacity: '1',
   },
 })
 

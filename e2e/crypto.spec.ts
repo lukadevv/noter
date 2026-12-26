@@ -1,29 +1,15 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import {
+  PASSPHRASE,
   createFolder,
   createNote,
   createNoteWith,
+  encryptFolder,
   folderMenu,
   noteBodies,
   openApp,
   typeMarkdown,
 } from './helpers'
-
-const PASSPHRASE = 'a decent folder passphrase'
-
-/** Encrypts the folder in `row` and waits for the notes to be rewritten. */
-async function encryptFolder(page: Page, row: Locator) {
-  await folderMenu(page, row, 'Encrypt folder')
-  await expect(page.getByTestId('folder-lock')).toBeVisible()
-
-  await page.getByLabel('Passphrase', { exact: true }).fill(PASSPHRASE)
-  await page.getByLabel('Repeat it').fill(PASSPHRASE)
-  await page.getByTestId('ack-no-recovery').check()
-  await page.getByRole('button', { name: 'Encrypt folder' }).click()
-
-  await expect(page.getByTestId('toast').filter({ hasText: 'encrypted' })).toBeVisible()
-  await expect(page.getByTestId('folder-lock')).toBeHidden()
-}
 
 test.describe('folder encryption', () => {
   test.beforeEach(async ({ page }) => {
