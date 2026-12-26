@@ -96,6 +96,54 @@ describe('folder encryption', () => {
 
     expect(await planNoteMove(sealed, inner.id)).toBeNull()
   })
+
+  it('never writes plain text over an encrypted note', async () => {
+    const secret = await foldersRepo.createFolder({ name: 'Secret' })
+    const note = await notesRepo.createNote({ folderId: secret.id, body: 'private' })
+    await encryptFolder(secret.id, PASS)
+    const text = { title: 'oops', body: 'private and more', tags: ['x'] }
+
+    expect(await notesRepo.writePlainText(note.id, text)).toBe(false)
+    expect((await revealNote((await notesRepo.getNote(note.id))!))?.body).toBe('private')
+
+    const open = await notesRepo.createNote({ body: 'public' })
+    expect(await notesRepo.writePlainText(open.id, text)).toBe(true)
+    expect(await notesRepo.getNote(open.id)).toMatchObject(text)
+  })
+
+  it('seals again a note that was marked as encrypted but saved in the clear', async () => {
+    const secret = await foldersRepo.createFolder({ name: 'Secret' })
+    const note = await notesRepo.createNote({ folderId: secret.id, title: 'Plan', body: 'first' })
+    await encryptFolder(secret.id, PASS)
+    // What editing an archived note used to leave behind, history included.
+    await db.notes.update(note.id, {
+      title: 'Plan',
+      body: `first, then more #tag ![[img:${IMG}]]`,
+      tags: ['tag'],
+      archivedAt: 5,
+      updatedAt: 1000,
+    })
+    await db.versions.add({ id: 'v9', noteId: note.id, title: 'Plan', body: 'first', createdAt: 1 })
+    expect(await revealNote((await notesRepo.getNote(note.id))!)).toBeNull()
+
+    keyring.lock(secret.id)
+    await keyring.unlock(secret.id, PASS)
+
+    const stored = (await notesRepo.getNote(note.id))!
+    expect(isEncrypted(stored.body) && isEncrypted(stored.title)).toBe(true)
+    expect(stored).toMatchObject({
+      encrypted: 1,
+      tags: [],
+      assetRefs: [IMG],
+      archivedAt: 5,
+      updatedAt: 1000,
+    })
+    expect(await revealNote(stored)).toEqual({
+      title: 'Plan',
+      body: `first, then more #tag ![[img:${IMG}]]`,
+    })
+    expect(isEncrypted((await db.versions.get('v9'))!.body)).toBe(true)
+  })
 })
 
 describe('encryption inherited by subfolders', () => {

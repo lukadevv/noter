@@ -65,6 +65,27 @@ export async function updateNote(id: string, patch: Partial<Note>): Promise<void
 }
 
 /**
+ * Writes a note's text in the clear, unless the stored note is encrypted: then
+ * nothing is written and this returns false, so the caller seals the text
+ * first. Checked in the write itself, whatever the caller believed of the note -
+ * plaintext over ciphertext would be readable on disk and never open again.
+ */
+export async function writePlainText(
+  id: string,
+  text: Pick<Note, 'title' | 'body' | 'tags'>,
+): Promise<boolean> {
+  let sealed = false
+  await db.notes
+    .where('id')
+    .equals(id)
+    .modify((note) => {
+      sealed = note.encrypted === 1
+      if (!sealed) Object.assign(note, text, { updatedAt: now() })
+    })
+  return !sealed
+}
+
+/**
  * Changes how a note behaves without counting as an edit: locking or pinning a
  * note is not writing in it, so it keeps its place in "recently modified".
  */

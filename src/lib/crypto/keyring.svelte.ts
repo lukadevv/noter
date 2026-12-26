@@ -185,7 +185,13 @@ function guardedBy(roots: LockRoots, rootId: string): string[] {
   return [...roots].filter(([, root]) => root === rootId).map(([id]) => id)
 }
 
-/** Seals the notes under `rootId` that are still plaintext. Use `keyring.sealPending`. */
+/**
+ * Seals the notes under `rootId` that are still plaintext. Use `keyring.sealPending`.
+ *
+ * What counts is the text, not the flag: up to 1.1.1, editing an archived note
+ * wrote it in the clear and left it marked as encrypted, readable on disk and
+ * yet impossible to open in the app. Those are put right here too.
+ */
 async function sealPendingNotes(rootId: string): Promise<number> {
   const key = keyring.keyOfRoot(rootId)
   if (!key) return 0
@@ -195,13 +201,13 @@ async function sealPendingNotes(rootId: string): Promise<number> {
 
   let sealed = 0
   for (const note of notes) {
-    if (note.encrypted) continue
+    if (note.encrypted && isEncrypted(note.body) && isEncrypted(note.title)) continue
     // Not an edit by the user, so `updatedAt` stays as it was.
     await db.notes.update(note.id, {
-      title: packEnvelope(await encryptText(key, note.title)),
-      body: packEnvelope(await encryptText(key, note.body)),
+      title: await sealText(key, note.title),
+      body: await sealText(key, note.body),
       tags: [],
-      assetRefs: referencedAssetIds(note.body),
+      ...(isEncrypted(note.body) ? {} : { assetRefs: referencedAssetIds(note.body) }),
       encrypted: 1,
     })
     await sealVersions(key, note.id)
@@ -248,6 +254,10 @@ export async function decryptFolder(folderId: string): Promise<number> {
     keyring.holdSealing(folderId, false)
   }
   return notes.length
+}
+
+async function sealText(key: CryptoKey, value: string): Promise<string> {
+  return isEncrypted(value) ? value : packEnvelope(await encryptText(key, value))
 }
 
 async function revealText(key: CryptoKey, value: string): Promise<string> {

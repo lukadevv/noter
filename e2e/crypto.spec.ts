@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import {
   PASSPHRASE,
+  TINY_PNG,
   createFolder,
   createNote,
   createNoteWith,
@@ -160,6 +161,43 @@ test.describe('folder encryption', () => {
     await expect(row).toHaveCount(0)
     await page.getByTestId('view-trash').click()
     await expect(page.getByTestId('note-item')).toHaveCount(0)
+  })
+
+  test('keeps an archived note of an encrypted folder encrypted when it is edited', async ({ page }) => {
+    const row = await createFolder(page, 'Private')
+    await createNoteWith(page, 'Secret plans')
+    await encryptFolder(page, row)
+    await page.getByTestId('note-item').click()
+    await expect(page.locator('.cm-content')).toHaveText('Secret plans')
+    await noteMenu(page, 'Archive')
+    await page.getByTestId('view-archive').click()
+    await page.getByTestId('note-item').click()
+
+    // By hand, and from the palette, which writes to the note without its editor.
+    await page.locator('.cm-content').press('ControlOrMeta+End')
+    const stored = async () => (await noteBodies(page))[0]!
+    const sealed = await stored()
+    await page.keyboard.type(' and more')
+    await expect.poll(stored).not.toBe(sealed)
+    const typed = await stored()
+    const image = { name: 'shot.png', mimeType: 'image/png', buffer: TINY_PNG }
+    const chooser = page.waitForEvent('filechooser')
+    await page.keyboard.press('Control+k')
+    await page.getByTestId('palette-input').fill('add images')
+    await page.getByTestId('palette-row').first().click()
+    await (await chooser).setFiles(image)
+    await expect(page.locator('.cm-inline-image')).toHaveCount(1)
+    await expect.poll(stored).not.toBe(typed)
+    expect(await stored()).not.toMatch(/Secret|more|img:/)
+
+    // And it still opens with the passphrase.
+    await page.reload()
+    await page.getByTestId('view-archive').click()
+    await page.getByTestId('note-item').click()
+    await page.getByLabel('Folder passphrase').fill(PASSPHRASE)
+    await page.getByRole('button', { name: 'Unlock' }).click()
+    await expect(page.locator('.cm-content')).toContainText('Secret plans and more')
+    await expect(page.locator('.cm-inline-image')).toHaveCount(1)
   })
 
   test('keeps the notes of a deleted subfolder readable under its encrypted parent', async ({ page }) => {

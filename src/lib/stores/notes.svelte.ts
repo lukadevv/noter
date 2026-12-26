@@ -505,30 +505,29 @@ class NotesStore {
 
     this.#inFlight = (async () => {
       for (const [id, patch] of pending) {
-        if (patch.encrypted) {
-          // Sealing happens at write time, not per keystroke: the folder key is
-          // already derived, so this is a cheap AES pass on the final text.
-          const sealed = await sealNote(patch.folderId, patch.title, patch.body)
-          if (!sealed) {
-            // The folder locked inside the debounce window. Keep the edit queued
-            // rather than dropping it; it is written once the folder is unlocked.
-            this.#pendingBody.set(id, patch)
-            continue
-          }
-          await notesRepo.updateNote(id, { ...sealed, tags: [], encrypted: 1 })
-        } else {
-          await notesRepo.updateNote(id, {
-            title: patch.title,
-            body: patch.body,
-            tags: patch.tags,
-          })
+        const { title, body, tags } = patch
+        let folderId = patch.folderId
+        if (!patch.encrypted) {
+          if (await notesRepo.writePlainText(id, { title, body, tags })) continue
+          // Encrypted after all: a note no list had when it was edited.
+          folderId = (await notesRepo.getNote(id))?.folderId ?? ROOT
         }
+        // Sealing happens at write time, not per keystroke: the folder key is
+        // already derived, so this is a cheap AES pass on the final text.
+        const sealed = await sealNote(folderId, title, body)
+        if (!sealed) {
+          // The folder locked inside the debounce window. Keep the edit queued
+          // rather than dropping it; it is written once the folder is unlocked.
+          this.#pendingBody.set(id, { ...patch, folderId, encrypted: true })
+          continue
+        }
+        await notesRepo.updateNote(id, { ...sealed, tags: [], encrypted: 1 })
       }
     })()
   }, 400)
 
   editBody(id: string, body: string, title: string): void {
-    const note = this.notes.find((n) => n.id === id) ?? this.system.find((n) => n.id === id)
+    const note = [this.notes, this.archived, this.system].flat().find((n) => n.id === id)
     // A note still in the clear inside an unlocked encrypted folder is written
     // back sealed too, never as plaintext.
     const encrypted = note?.encrypted === 1 || (note ? keyring.isProtected(note.folderId) : false)
