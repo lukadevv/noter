@@ -31,6 +31,7 @@
   import * as notesRepo from '$lib/db/repo/notes'
   import { purgeOrphanAssets } from '$lib/db/repo/assets'
   import { requestPersistence } from '$lib/db/db'
+  import { isTauri } from '$lib/platform/native'
   import { todayKey } from '$lib/db/repo/daily'
   import { t } from '$lib/i18n/index.svelte'
   import { FolderLockedError } from '$lib/crypto/keyring.svelte'
@@ -120,6 +121,7 @@
     // Opening the app with no address shows the start section the user chose.
     // Settings are loaded first so that choice is known before the first route.
     void theme.load().then(() => {
+      if (isTauri()) void import('$lib/platform/desktop.svelte').then(({ desktop }) => desktop.start())
       if (!location.hash && theme.settings.startSection === 'notes') replaceRoute(lastNotesRoute())
       applyRoute(currentRoute())
     })
@@ -127,7 +129,11 @@
     void requestPersistence()
     // Timers ring from any section, so their engine starts with the app - but
     // at idle, after the first paint, and from its own chunk.
-    const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 800))
+    // The limit is for a window that starts in the tray, which is never idle.
+    const idle = (fn: () => void) =>
+      'requestIdleCallback' in window
+        ? window.requestIdleCallback(fn, { timeout: 3000 })
+        : setTimeout(fn, 800)
     idle(() => {
       void import('$lib/timers/store.svelte').then(({ timers }) => {
         timers.start()

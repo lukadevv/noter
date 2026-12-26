@@ -421,7 +421,8 @@ export const en = {
       enable: 'Show notifications',
       enableHint: 'When a timer rings or a dose is due.',
       web: 'In a browser, reminders appear while Noter is open, even in a background tab. Nothing can ring once the tab is closed - install the app on your phone for reminders that always arrive.',
-      desktop: 'On the desktop, reminders ring while Noter is running, even when the window is minimised.',
+      desktop:
+        'On the desktop, reminders ring while Noter is running, even minimised or closed to the tray.',
       android: 'On Android, reminders are handed to the system, so they arrive even when Noter is closed.',
       denied: 'Notifications were not allowed.',
       granted: 'Notifications are allowed.',
@@ -501,6 +502,23 @@ export const en = {
         topics: 'Tags and folders',
         vault: 'Vault',
       },
+    },
+    desktop: {
+      title: 'On this computer',
+      autostart: 'Start with the computer',
+      autostartHint: 'Noter opens in the tray, without its window, so alarms and reminders are ready.',
+      autostartBlocked: 'Windows has it turned off. Turn it on in Task Manager → Startup apps.',
+      autostartFailed: 'The system did not allow the change.',
+      closeToTray: 'Keep running when the window is closed',
+      closeToTrayHint:
+        'Alarms and reminders keep working. To close Noter completely, right-click its tray icon.',
+      trayOpen: 'Open Noter',
+      trayQuit: 'Quit',
+      trayTitle: 'Noter stays in the tray',
+      trayBody:
+        'The window closes, but alarms and reminders keep working. Click the icon near the clock to come back, or right-click it to quit. You can change this in Settings → General.',
+      trayOk: 'Got it',
+      web: 'To start it with the computer, install Noter as an app, open chrome://apps or edge://apps and turn on starting it when you sign in.',
     },
   },
 

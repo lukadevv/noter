@@ -415,7 +415,7 @@ const ko: Messages = {
       enable: '알림 표시',
       enableHint: '타이머가 울리거나 복용 시간이 되었을 때.',
       web: '브라우저에서는 Noter가 열려 있는 동안(백그라운드 탭 포함) 알림이 표시됩니다. 탭을 닫으면 울리지 않으니, 항상 받으려면 휴대폰에 앱을 설치하세요.',
-      desktop: '데스크톱에서는 Noter가 실행 중이면 창을 최소화해도 알림이 울립니다.',
+      desktop: '데스크톱에서는 최소화하거나 트레이에 있어도 Noter가 실행 중이면 알림이 울립니다.',
       android: 'Android에서는 알림을 시스템에 맡기므로 Noter가 닫혀 있어도 도착합니다.',
       denied: '알림이 허용되지 않았습니다.',
       granted: '알림이 허용되어 있습니다.',
@@ -498,6 +498,23 @@ const ko: Messages = {
         focus: '빠른 시작과 집중',
         habits: '습관',
       },
+    },
+    desktop: {
+      title: '이 컴퓨터에서',
+      autostart: '컴퓨터 시작 시 실행',
+      autostartHint: '창 없이 트레이에서 열려 알람과 알림이 바로 준비됩니다.',
+      autostartBlocked: 'Windows에서 꺼져 있습니다. 작업 관리자 → 시작 앱에서 켜세요.',
+      autostartFailed: '시스템에서 변경을 허용하지 않았습니다.',
+      closeToTray: '창을 닫아도 트레이에서 계속 실행',
+      closeToTrayHint:
+        '알람과 알림이 계속 작동합니다. 완전히 종료하려면 트레이 아이콘을 마우스 오른쪽 버튼으로 클릭하세요.',
+      trayOpen: 'Noter 열기',
+      trayQuit: '종료',
+      trayTitle: 'Noter는 트레이에 남아 있습니다',
+      trayBody:
+        '창은 닫히지만 알람과 알림은 계속 작동합니다. 시계 옆 아이콘을 클릭하면 돌아오고, 마우스 오른쪽 버튼으로 클릭하면 종료할 수 있습니다. 설정 → 일반에서 바꿀 수 있습니다.',
+      trayOk: '알겠습니다',
+      web: '컴퓨터 시작 시 실행하려면 Noter를 앱으로 설치한 뒤 chrome://apps 또는 edge://apps에서 로그인 시 시작을 켜세요.',
     },
   },
 

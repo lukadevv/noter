@@ -420,7 +420,7 @@ const pt: Messages = {
       enableHint: 'Quando um timer toca ou chega a hora de uma dose.',
       web: 'No navegador, os lembretes aparecem enquanto o Noter está aberto, mesmo em outra aba. Com a aba fechada nada pode tocar - instale o app no celular para lembretes que sempre chegam.',
       desktop:
-        'No computador, os lembretes tocam enquanto o Noter está aberto, mesmo com a janela minimizada.',
+        'No computador, os lembretes tocam enquanto o Noter está aberto, mesmo minimizado ou na bandeja.',
       android: 'No Android, os lembretes são agendados no sistema e chegam mesmo com o Noter fechado.',
       denied: 'As notificações não foram permitidas.',
       granted: 'As notificações estão permitidas.',
@@ -506,6 +506,25 @@ const pt: Messages = {
         focus: 'Início rápido e foco',
         habits: 'Hábitos',
       },
+    },
+    desktop: {
+      title: 'Neste computador',
+      autostart: 'Iniciar com o computador',
+      autostartHint:
+        'O Noter abre na bandeja, sem mostrar a janela, para que alarmes e lembretes estejam prontos.',
+      autostartBlocked:
+        'O Windows o desativou. Ative em Gerenciador de Tarefas → Aplicativos de inicialização.',
+      autostartFailed: 'O sistema não permitiu a alteração.',
+      closeToTray: 'Continuar na bandeja ao fechar a janela',
+      closeToTrayHint:
+        'Alarmes e lembretes continuam funcionando. Para fechar o Noter por completo, clique com o botão direito no ícone da bandeja.',
+      trayOpen: 'Abrir o Noter',
+      trayQuit: 'Sair',
+      trayTitle: 'O Noter continua na bandeja',
+      trayBody:
+        'A janela fecha, mas alarmes e lembretes continuam funcionando. Clique no ícone perto do relógio para voltar, ou com o botão direito para sair. Você pode mudar isso em Configurações → Geral.',
+      trayOk: 'Entendi',
+      web: 'Para iniciar com o computador, instale o Noter como aplicativo, abra chrome://apps ou edge://apps e ative iniciar ao fazer login.',
     },
   },
 

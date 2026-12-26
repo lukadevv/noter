@@ -421,7 +421,8 @@ const it: Messages = {
       enable: 'Mostra notifiche',
       enableHint: 'Quando suona un timer o è ora di una dose.',
       web: 'Nel browser i promemoria compaiono finché Noter è aperto, anche in una scheda in background. A scheda chiusa non può suonare nulla: installa l’app sul telefono per promemoria sempre puntuali.',
-      desktop: 'Sul computer i promemoria suonano finché Noter è in esecuzione, anche a finestra ridotta.',
+      desktop:
+        'Sul computer i promemoria suonano finché Noter è in esecuzione, anche ridotto o nell’area di notifica.',
       android: 'Su Android i promemoria sono affidati al sistema e arrivano anche con Noter chiuso.',
       denied: 'Le notifiche non sono state consentite.',
       granted: 'Le notifiche sono consentite.',
@@ -507,6 +508,24 @@ const it: Messages = {
         focus: 'Avvio rapido e concentrazione',
         habits: 'Abitudini',
       },
+    },
+    desktop: {
+      title: 'Su questo computer',
+      autostart: 'Avvia con il computer',
+      autostartHint:
+        'Noter si apre nell’area di notifica, senza finestra, così sveglie e promemoria sono pronti.',
+      autostartBlocked: 'Windows lo ha disattivato. Attivalo in Gestione attività → App di avvio.',
+      autostartFailed: 'Il sistema non ha consentito la modifica.',
+      closeToTray: 'Resta nell’area di notifica alla chiusura',
+      closeToTrayHint:
+        'Sveglie e promemoria continuano a funzionare. Per chiudere del tutto Noter, fai clic destro sulla sua icona.',
+      trayOpen: 'Apri Noter',
+      trayQuit: 'Esci',
+      trayTitle: 'Noter resta nell’area di notifica',
+      trayBody:
+        'La finestra si chiude, ma sveglie e promemoria continuano a funzionare. Fai clic sull’icona vicino all’orologio per tornare, o clic destro per uscire. Puoi cambiarlo in Impostazioni → Generale.',
+      trayOk: 'Ho capito',
+      web: 'Per avviarlo con il computer, installa Noter come app, apri chrome://apps o edge://apps e attiva l’avvio all’accesso.',
     },
   },
 

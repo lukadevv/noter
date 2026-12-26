@@ -58,6 +58,13 @@ export interface VaultSettings {
   clipboardSeconds: number
 }
 
+export interface DesktopSettings {
+  /** Closing the window leaves the app running in the tray. */
+  closeToTray: boolean
+  /** The first time that happened it was explained. */
+  trayExplained: boolean
+}
+
 /** The blocks Home can show, in the order the user chose. */
 export const HOME_WIDGETS = [
   'alerts',
@@ -121,6 +128,7 @@ export interface AppSettings {
   /** Show a system notification when a timer or a dose is due. */
   notifications: boolean
   vault: VaultSettings
+  desktop: DesktopSettings
   home: HomeSettings
 }
 
@@ -160,6 +168,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   updates: { autoCheck: true, lastCheck: 0, skipped: '' },
   notifications: true,
   vault: { autoLockMinutes: 5, lockOnHide: true, clipboardSeconds: 30 },
+  desktop: { closeToTray: true, trayExplained: false },
   home: {
     widgets: HOME_WIDGETS.map((id) => ({ id, visible: true })),
     dailyDismissed: '',

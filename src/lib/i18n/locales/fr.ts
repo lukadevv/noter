@@ -421,7 +421,8 @@ const fr: Messages = {
       enable: 'Afficher les notifications',
       enableHint: 'Quand un minuteur sonne ou qu’une prise est due.',
       web: 'Dans un navigateur, les rappels s’affichent tant que Noter est ouvert, même en arrière-plan. Une fois l’onglet fermé, rien ne peut sonner - installez l’appli sur votre téléphone pour des rappels fiables.',
-      desktop: 'Sur ordinateur, les rappels sonnent tant que Noter tourne, même fenêtre réduite.',
+      desktop:
+        'Sur ordinateur, les rappels sonnent tant que Noter tourne, même réduit ou dans la zone de notification.',
       android:
         'Sur Android, les rappels sont confiés au système : ils arrivent même quand Noter est fermé.',
       denied: 'Les notifications n’ont pas été autorisées.',
@@ -511,6 +512,25 @@ const fr: Messages = {
         focus: 'Démarrage rapide et concentration',
         habits: 'Habitudes',
       },
+    },
+    desktop: {
+      title: 'Sur cet ordinateur',
+      autostart: 'Démarrer avec l’ordinateur',
+      autostartHint:
+        'Noter s’ouvre dans la zone de notification, sans fenêtre : alarmes et rappels sont prêts.',
+      autostartBlocked:
+        'Windows l’a désactivé. Activez-le dans Gestionnaire des tâches → Applications de démarrage.',
+      autostartFailed: 'Le système a refusé la modification.',
+      closeToTray: 'Rester dans la zone de notification à la fermeture',
+      closeToTrayHint:
+        'Alarmes et rappels continuent de fonctionner. Pour fermer complètement Noter, faites un clic droit sur son icône.',
+      trayOpen: 'Ouvrir Noter',
+      trayQuit: 'Quitter',
+      trayTitle: 'Noter reste dans la zone de notification',
+      trayBody:
+        'La fenêtre se ferme, mais alarmes et rappels continuent. Cliquez sur l’icône près de l’horloge pour revenir, ou faites un clic droit pour quitter. Modifiable dans Paramètres → Général.',
+      trayOk: 'Compris',
+      web: 'Pour le démarrer avec l’ordinateur, installez Noter comme application, ouvrez chrome://apps ou edge://apps et activez l’ouverture à la connexion.',
     },
   },
 

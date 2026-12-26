@@ -7,7 +7,7 @@
  * What each platform can promise differs, and the UI says so:
  *  - Web: shows notifications while the app is open (even in a background
  *    tab). Once the tab is closed nothing can fire.
- *  - Desktop (Tauri): same, while the app runs; the window may be minimised.
+ *  - Desktop (Tauri): same, while the app runs, be it minimised or in the tray.
  *  - Android (Capacitor): scheduled with the OS, so reminders fire even when
  *    the app is closed.
  */

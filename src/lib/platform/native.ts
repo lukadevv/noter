@@ -35,3 +35,9 @@ export function isCapacitor(): boolean {
 export function isNative(): boolean {
   return isTauri() || isCapacitor()
 }
+
+/**
+ * Fired on the window when the desktop app goes to its tray, for whatever has
+ * to be put away. Not every system reports that as the page being hidden.
+ */
+export const HIDDEN_EVENT = 'noter:hidden'

@@ -39,6 +39,7 @@ test.describe('folder encryption', () => {
   test('encrypts the notes of a subfolder along with its parent', async ({ page }) => {
     const parent = await createFolder(page, 'Private')
     await folderMenu(page, parent, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await expect(rows).toHaveCount(2)
     await page.keyboard.press('Enter')
@@ -65,6 +66,7 @@ test.describe('folder encryption', () => {
   }) => {
     const parent = await createFolder(page, 'Private')
     await folderMenu(page, parent, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await expect(rows).toHaveCount(2)
     await page.keyboard.press('Enter')
@@ -122,6 +124,7 @@ test.describe('folder encryption', () => {
     await encryptFolder(page, parent)
 
     await folderMenu(page, parent, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await expect(rows).toHaveCount(2)
     await page.keyboard.press('Enter')
@@ -162,6 +165,7 @@ test.describe('folder encryption', () => {
   test('keeps the notes of a deleted subfolder readable under its encrypted parent', async ({ page }) => {
     const parent = await createFolder(page, 'Private')
     await folderMenu(page, parent, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
     await page.keyboard.press('Enter')
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await rows.nth(1).getByTestId('folder-label').click()

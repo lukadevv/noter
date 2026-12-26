@@ -420,7 +420,7 @@ const es: Messages = {
       enableHint: 'Cuando suena un temporizador o toca una toma.',
       web: 'En el navegador, los recordatorios aparecen mientras Noter está abierto, aunque sea en otra pestaña. Con la pestaña cerrada nada puede sonar: instalá la app en el celular para recordatorios que siempre llegan.',
       desktop:
-        'En la computadora, los recordatorios suenan mientras Noter está abierto, aunque la ventana esté minimizada.',
+        'En la computadora, los recordatorios suenan mientras Noter está abierto, aunque esté minimizado o en la bandeja.',
       android:
         'En Android, los recordatorios se programan en el sistema, así que llegan aunque Noter esté cerrado.',
       denied: 'No se permitieron las notificaciones.',
@@ -510,6 +510,25 @@ const es: Messages = {
         focus: 'Inicio rápido y foco',
         habits: 'Hábitos',
       },
+    },
+    desktop: {
+      title: 'En esta computadora',
+      autostart: 'Iniciar con la computadora',
+      autostartHint:
+        'Noter se abre en la bandeja, sin mostrar la ventana, así las alarmas y los recordatorios ya están listos.',
+      autostartBlocked:
+        'Windows lo tiene desactivado. Activalo en Administrador de tareas → Aplicaciones de arranque.',
+      autostartFailed: 'El sistema no permitió el cambio.',
+      closeToTray: 'Seguir en la bandeja al cerrar la ventana',
+      closeToTrayHint:
+        'Las alarmas y los recordatorios siguen funcionando. Para cerrar Noter del todo, hacé clic derecho en su ícono de la bandeja.',
+      trayOpen: 'Abrir Noter',
+      trayQuit: 'Salir',
+      trayTitle: 'Noter sigue en la bandeja',
+      trayBody:
+        'La ventana se cierra, pero las alarmas y los recordatorios siguen funcionando. Hacé clic en el ícono junto al reloj para volver, o clic derecho para salir. Podés cambiarlo en Ajustes → General.',
+      trayOk: 'Entendido',
+      web: 'Para iniciarlo con la computadora, instalá Noter como aplicación, abrí chrome://apps o edge://apps y activá que se inicie al iniciar sesión.',
     },
   },
 

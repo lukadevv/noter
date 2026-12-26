@@ -58,7 +58,8 @@ Every block can be hidden or reordered.
 Markdown built from blocks: type `/` for checklists, callouts, tables, code, a
 kanban **board** or an image **gallery**. `[[Wiki links]]` with backlinks,
 `#tags`, smart folders from queries like `tag:bug AND is:todo`, version history,
-per-folder encryption and share-as-a-link without a server.
+per-folder encryption and share-as-a-link without a server. Sort and filter the
+list, or hide everything but the note in **focus mode**.
 
 ### ⏱️ Timers
 
@@ -83,7 +84,8 @@ history, and get a reminder at the time you pick if it is not done yet.
 ### 💊 Medication
 
 "Every 12 hours" timed from the dose you actually took, a heads-up before the
-next one, adherence and stock. Logging a dose **earlier than scheduled asks
+next one, stock, and a history by month and by year with every dose taken, missed
+or skipped. Logging a dose **earlier than scheduled asks
 first** and shows what was already taken - so a double tap is not a double dose.
 
 ### 🔐 Vault
@@ -116,6 +118,10 @@ Arabic, and a welcome tour you can replay any time.
 | **macOS**   | `.dmg` (Apple silicon and Intel)                                                                                                                         | In-app                                     |
 | **Linux**   | `.AppImage`, `.deb` or `.rpm`                                                                                                                            | AppImage: in-app · `.deb`/`.rpm`: notified |
 | **Android** | `.apk` from [Releases](https://github.com/lukadevv/noter/releases/latest)                                                                                | Notified, with a link to the new `.apk`    |
+
+On the desktop, closing the window leaves Noter in the tray, so alarms and
+reminders keep working; quit it from the tray icon, or turn that off in
+_Settings → General_, where it can also be set to start with the computer.
 
 How each build finds out about new versions is described in
 [docs/updates.md](docs/updates.md).
@@ -188,6 +194,7 @@ browser: `pnpm exec playwright install chromium`.
 | `Ctrl+Shift+L`      | Lock or unlock editing                         |
 | `Ctrl+1` … `Ctrl+6` | Home, Notes, Timers, Habits, Medication, Vault |
 | `Ctrl+\`            | Hide or show the folders                       |
+| `Ctrl+Shift+F`      | Focus mode: only the note                      |
 
 ## Architecture
 
@@ -207,7 +214,7 @@ src/
     habits/   Habit schedules, streaks and their store
     meds/     Dose schedule, adherence and the "too early?" check
     home/     The hole-free dashboard layout
-    platform/ Native shells: files, notifications, updates
+    platform/ Native shells: files, notifications, updates, the desktop's tray
     stores/   Svelte 5 rune stores: notes, theme, UI, confirm, lightbox
   components/ UI
   routes/     Hash router

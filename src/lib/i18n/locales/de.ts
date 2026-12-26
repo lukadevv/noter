@@ -420,7 +420,8 @@ const de: Messages = {
       enable: 'Benachrichtigungen anzeigen',
       enableHint: 'Wenn ein Timer klingelt oder eine Einnahme fällig ist.',
       web: 'Im Browser erscheinen Erinnerungen, solange Noter offen ist, auch im Hintergrund-Tab. Ist der Tab geschlossen, kann nichts klingeln – installiere die App auf dem Handy für zuverlässige Erinnerungen.',
-      desktop: 'Am Computer klingeln Erinnerungen, solange Noter läuft, auch bei minimiertem Fenster.',
+      desktop:
+        'Am Computer klingeln Erinnerungen, solange Noter läuft, auch minimiert oder im Infobereich.',
       android:
         'Unter Android übernimmt das System die Erinnerungen, sie kommen auch bei geschlossener App an.',
       denied: 'Benachrichtigungen wurden nicht erlaubt.',
@@ -508,6 +509,25 @@ const de: Messages = {
         focus: 'Schnellstart und Fokus',
         habits: 'Gewohnheiten',
       },
+    },
+    desktop: {
+      title: 'Auf diesem Computer',
+      autostart: 'Mit dem Computer starten',
+      autostartHint:
+        'Noter öffnet sich im Infobereich, ohne Fenster, damit Wecker und Erinnerungen bereit sind.',
+      autostartBlocked:
+        'Windows hat es ausgeschaltet. Einschalten unter Task-Manager → Autostart von Apps.',
+      autostartFailed: 'Das System hat die Änderung nicht zugelassen.',
+      closeToTray: 'Beim Schließen im Infobereich weiterlaufen',
+      closeToTrayHint:
+        'Wecker und Erinnerungen laufen weiter. Um Noter ganz zu beenden, klicke mit rechts auf das Symbol im Infobereich.',
+      trayOpen: 'Noter öffnen',
+      trayQuit: 'Beenden',
+      trayTitle: 'Noter bleibt im Infobereich',
+      trayBody:
+        'Das Fenster schließt sich, aber Wecker und Erinnerungen laufen weiter. Klicke auf das Symbol neben der Uhr, um zurückzukehren, oder mit rechts, um zu beenden. Änderbar unter Einstellungen → Allgemein.',
+      trayOk: 'Verstanden',
+      web: 'Um es mit dem Computer zu starten, installiere Noter als App, öffne chrome://apps oder edge://apps und aktiviere den Start bei der Anmeldung.',
     },
   },
 
