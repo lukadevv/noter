@@ -6,7 +6,7 @@
   import Icon from '../Icon.svelte'
   import { habits } from '$lib/habits/store.svelte'
   import type { Habit, HabitSchedule } from '$lib/db/schema'
-  import { dateLocale } from '$lib/i18n/date-locale'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {

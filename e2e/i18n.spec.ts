@@ -51,6 +51,19 @@ test.describe('languages', () => {
     await expect(page.getByTestId('home')).toContainText(/diciembre de 2026/i)
   })
 
+  test('rewrites the dates of the list when the language changes', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-08-15T12:00:00'))
+    await createNoteWith(page, 'An old note')
+    await page.clock.setFixedTime(new Date('2026-12-26T12:00:00'))
+    await page.reload()
+    await expect(page.getByTestId('note-list')).toContainText('Aug 15, 2026')
+
+    // The notes stay mounted behind the settings, so nothing redraws them.
+    await chooseLanguage(page, 'es')
+    await page.getByLabel('Cerrar los ajustes').click()
+    await expect(page.getByTestId('note-list')).toContainText('15 ago 2026')
+  })
+
   test('switches direction to right-to-left for Arabic', async ({ page }) => {
     await chooseLanguage(page, 'ar')
 

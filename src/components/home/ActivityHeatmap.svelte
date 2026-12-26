@@ -2,7 +2,7 @@
   import type { ActivityDay } from '$lib/db/schema'
   import { heatmap, type HeatCell } from '$lib/stats/home'
   import { parseDayKey } from '$lib/utils/dates'
-  import { dateLocale } from '$lib/i18n/date-locale'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {

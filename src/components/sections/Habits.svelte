@@ -19,7 +19,7 @@
   import type { Habit } from '$lib/db/schema'
   import { addDays, parseDayKey } from '$lib/utils/dates'
   import { weekStart } from '$lib/stats/home'
-  import { dateLocale } from '$lib/i18n/date-locale'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   habits.start()

@@ -31,7 +31,7 @@
   import { goTo, openAllNotes, openNote, openSettings } from '$lib/nav'
   import { navigate } from '../../routes/router'
   import { press } from '$lib/ui/press'
-  import { dateLocale } from '$lib/i18n/date-locale'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {

@@ -1,5 +1,5 @@
 import { en } from './locales/en'
-import { setDateLocale } from './date-locale'
+import { setDateLocale } from './date-locale.svelte'
 import {
   LOCALE_INFO,
   isLocale,

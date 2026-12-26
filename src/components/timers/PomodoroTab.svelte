@@ -10,7 +10,7 @@
   import { press } from '$lib/ui/press'
   import type { PomodoroPhase } from '$lib/db/schema'
   import { dayKey } from '$lib/utils/dates'
-  import { dateLocale } from '$lib/i18n/date-locale'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   timers.start()

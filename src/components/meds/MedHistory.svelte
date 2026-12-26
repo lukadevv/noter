@@ -27,7 +27,7 @@
   import { describeRecord } from '$lib/meds/labels'
   import { monthGrid } from '$lib/stats/home'
   import { addDays, dayKey, parseDayKey } from '$lib/utils/dates'
-  import { dateLocale } from '$lib/i18n/date-locale'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   /**

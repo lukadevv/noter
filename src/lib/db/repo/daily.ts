@@ -3,7 +3,7 @@ import { ROOT, type Note } from '../schema'
 import { createNote, deleteNoteForever, restoreNote, type NewNoteInput } from './notes'
 import { dayKey } from '$lib/utils/dates'
 import type { DailyNoteSettings } from './settings'
-import { dateLocale } from '$lib/i18n/date-locale'
+import { dateLocale } from '$lib/i18n/date-locale.svelte'
 
 /**
  * Daily notes are created lazily and never on a schedule.

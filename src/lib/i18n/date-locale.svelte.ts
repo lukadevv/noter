@@ -3,10 +3,10 @@
  * variant when the system has one ("es-AR" for Spanish). Without it, an app in
  * Spanish on an English system would say "Saturday".
  *
- * Kept out of the i18n store so that plain date helpers need no runes. Times of
- * day are left to the system on purpose: 12 or 24 hours is not about language.
+ * Kept out of the i18n store so that plain date helpers do not pull it in. Times
+ * of day are left to the system on purpose: 12 or 24 hours is not about language.
  */
-let current: string | undefined
+let current = $state<string>()
 
 export const dateLocale = (): string | undefined => current
 

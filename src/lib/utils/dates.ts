@@ -1,4 +1,4 @@
-import { dateLocale } from '$lib/i18n/date-locale'
+import { dateLocale } from '$lib/i18n/date-locale.svelte'
 
 /** Local-time YYYY-MM-DD. Never use toISOString(): it shifts to UTC. */
 export function dayKey(d: Date = new Date()): string {

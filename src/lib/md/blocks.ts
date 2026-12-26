@@ -8,7 +8,7 @@
  * kind into another - and nothing about CodeMirror, so it can be unit-tested.
  */
 import { wrapFence } from './fences'
-import { dateLocale } from '$lib/i18n/date-locale'
+import { dateLocale } from '$lib/i18n/date-locale.svelte'
 
 export type BlockKind =
   | 'text'

@@ -12,7 +12,7 @@
   import { menu } from '$lib/stores/menu.svelte'
   import { contextmenu } from '$lib/ui/contextmenu'
   import type { MenuItem } from '$lib/ui-types'
-  import { dateLocale } from '$lib/i18n/date-locale'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
