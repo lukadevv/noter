@@ -64,6 +64,16 @@ const pt: Messages = {
       other:
         'Esta pasta é criptografada e só a frase-senha dela abre o que há dentro, então as {count} notas não podem ficar na lixeira: serão excluídas agora. Para mantê-las, remova antes a criptografia.',
     },
+    deleteMixedTitle: 'Excluir “{name}” e tudo o que há dentro?',
+    deleteMixedLost: {
+      one: 'Há {count} nota em uma pasta criptografada dentro dela. Só a frase-senha dessa pasta a abre, então ela não pode ficar na lixeira: será excluída agora. Para mantê-la, remova antes a criptografia.',
+      other:
+        'Há {count} notas em pastas criptografadas dentro dela. Só a frase-senha dessas pastas as abre, então elas não podem ficar na lixeira: serão excluídas agora. Para mantê-las, remova antes a criptografia.',
+    },
+    deleteMixedTrashed: {
+      one: 'Mais {count} nota vai para a lixeira.',
+      other: 'Mais {count} notas vão para a lixeira.',
+    },
   },
 
   list: {

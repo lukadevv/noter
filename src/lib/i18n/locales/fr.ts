@@ -64,6 +64,16 @@ const fr: Messages = {
       other:
         'Ce dossier est chiffré et seule sa phrase secrète ouvre son contenu : ses {count} notes ne peuvent pas attendre dans la corbeille, elles sont supprimées maintenant. Pour les garder, retirez d’abord le chiffrement.',
     },
+    deleteMixedTitle: 'Supprimer « {name} » et tout son contenu ?',
+    deleteMixedLost: {
+      one: 'Il contient {count} note dans un dossier chiffré. Seule la phrase secrète de ce dossier l’ouvre : elle ne peut pas attendre dans la corbeille, elle est supprimée maintenant. Pour la garder, retirez d’abord le chiffrement.',
+      other:
+        'Il contient {count} notes dans des dossiers chiffrés. Seule la phrase secrète de ces dossiers les ouvre : elles ne peuvent pas attendre dans la corbeille, elles sont supprimées maintenant. Pour les garder, retirez d’abord le chiffrement.',
+    },
+    deleteMixedTrashed: {
+      one: '{count} autre note va à la corbeille.',
+      other: '{count} autres notes vont à la corbeille.',
+    },
   },
 
   list: {

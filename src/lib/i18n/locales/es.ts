@@ -64,6 +64,16 @@ const es: Messages = {
       other:
         'Esta carpeta está cifrada y solo su frase de contraseña abre lo que tiene adentro, así que sus {count} notas no pueden quedar en la papelera: se eliminan ahora. Para conservarlas, quitá antes el cifrado.',
     },
+    deleteMixedTitle: '¿Eliminar “{name}” y todo lo que tiene adentro?',
+    deleteMixedLost: {
+      one: 'Adentro hay {count} nota en una carpeta cifrada. Solo la frase de contraseña de esa carpeta la abre, así que no puede quedar en la papelera: se elimina ahora. Para conservarla, quitá antes el cifrado.',
+      other:
+        'Adentro hay {count} notas en carpetas cifradas. Solo la frase de contraseña de esas carpetas las abre, así que no pueden quedar en la papelera: se eliminan ahora. Para conservarlas, quitá antes el cifrado.',
+    },
+    deleteMixedTrashed: {
+      one: '{count} nota más va a la papelera.',
+      other: '{count} notas más van a la papelera.',
+    },
   },
 
   list: {

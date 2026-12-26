@@ -64,6 +64,16 @@ const it: Messages = {
       other:
         'Questa cartella è cifrata e solo la sua passphrase apre ciò che contiene, quindi le sue {count} note non possono restare nel cestino: vengono eliminate ora. Per tenerle, rimuovi prima la cifratura.',
     },
+    deleteMixedTitle: 'Eliminare “{name}” e tutto ciò che contiene?',
+    deleteMixedLost: {
+      one: 'Contiene {count} nota in una cartella cifrata. Solo la passphrase di quella cartella la apre, quindi non può restare nel cestino: viene eliminata ora. Per tenerla, rimuovi prima la cifratura.',
+      other:
+        'Contiene {count} note in cartelle cifrate. Solo la passphrase di quelle cartelle le apre, quindi non possono restare nel cestino: vengono eliminate ora. Per tenerle, rimuovi prima la cifratura.',
+    },
+    deleteMixedTrashed: {
+      one: '{count} altra nota va nel cestino.',
+      other: '{count} altre note vanno nel cestino.',
+    },
   },
 
   list: {

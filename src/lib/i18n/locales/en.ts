@@ -78,6 +78,16 @@ export const en = {
       other:
         'This folder is encrypted and only its passphrase opens what is inside, so its {count} notes cannot wait in the trash: they are deleted now. To keep them, remove the encryption first.',
     }),
+    deleteMixedTitle: 'Delete “{name}” and everything in it?',
+    deleteMixedLost: plural({
+      one: 'Inside it, {count} note is in an encrypted folder. Only that folder’s passphrase opens it, so it cannot wait in the trash: it is deleted now. To keep it, remove the encryption first.',
+      other:
+        'Inside it, {count} notes are in encrypted folders. Only the passphrase of those folders opens them, so they cannot wait in the trash: they are deleted now. To keep them, remove the encryption first.',
+    }),
+    deleteMixedTrashed: plural({
+      one: '{count} more note goes to the trash.',
+      other: '{count} more notes go to the trash.',
+    }),
   },
 
   list: {

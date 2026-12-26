@@ -103,12 +103,14 @@ export async function descendantIds(id: string): Promise<string[]> {
 /**
  * Deletes a folder subtree. Notes inside are moved to the trash rather than
  * destroyed, so a mis-click stays recoverable for the retention window - except
- * the ones nothing could open any more, see `notesLostWith`.
+ * the ones nothing could open any more, see `deletionOutcome`.
  */
 export async function deleteFolder(id: string): Promise<void> {
-  const { ids, notes, lost, home } = await folderContents(id)
   const ts = now()
-  await db.transaction('rw', db.folders, db.notes, async () => {
+  await db.transaction('rw', db.folders, db.notes, db.versions, async () => {
+    // Read in here, not before: the rows are written back whole, and one saved
+    // in between - from another window, say - would lose what it had just stored.
+    const { ids, notes, lost, home } = await folderContents(id)
     await db.notes.bulkPut(
       notes
         .filter((n) => !lost.includes(n) && (!n.deletedAt || n.encrypted))
@@ -121,13 +123,21 @@ export async function deleteFolder(id: string): Promise<void> {
         })),
     )
     await db.folders.bulkDelete(ids)
+    await Promise.all(lost.map((n) => deleteNoteForever(n.id)))
   })
-  await Promise.all(lost.map((n) => deleteNoteForever(n.id)))
 }
 
-/** How many notes deleting a folder would destroy, since they could never be opened again. */
-export async function notesLostWith(id: string): Promise<number> {
-  return (await folderContents(id)).lost.length
+/**
+ * What deleting a folder would do to the notes in it and beneath it: how many
+ * it would destroy, since they could never be opened again, and how many would
+ * go to the trash.
+ */
+export async function deletionOutcome(id: string): Promise<{ lost: number; trashed: number }> {
+  const { notes, lost } = await folderContents(id)
+  return {
+    lost: lost.length,
+    trashed: notes.filter((n) => !lost.includes(n) && !n.deletedAt).length,
+  }
 }
 
 /**

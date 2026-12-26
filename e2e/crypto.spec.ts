@@ -163,6 +163,31 @@ test.describe('folder encryption', () => {
     await expect(page.getByTestId('note-item')).toHaveCount(0)
   })
 
+  test('says what is destroyed and what is not when only a subfolder is encrypted', async ({ page }) => {
+    const outer = await createFolder(page, 'Outer')
+    await createNoteWith(page, 'Shopping')
+    await createNoteWith(page, 'Groceries')
+    await folderMenu(page, outer, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
+    await page.keyboard.press('Enter')
+    const rows = page.getByRole('tree').getByTestId('folder-row')
+    await rows.nth(1).getByTestId('folder-label').click()
+    await createNoteWith(page, 'Secret plans')
+    await encryptFolder(page, rows.nth(1))
+
+    await folderMenu(page, outer, 'Delete folder')
+    const dialog = page.getByTestId('confirm-dialog')
+    await expect(dialog).toContainText('Delete “Outer” and everything in it?')
+    await expect(dialog).toContainText('1 note is in an encrypted folder')
+    await expect(dialog).toContainText('2 more notes go to the trash.')
+    await expect(dialog).not.toContainText('This folder is encrypted')
+    await page.getByTestId('confirm-ok').click()
+
+    await expect(page.getByTestId('toast').filter({ hasText: '2 notes moved to trash' })).toBeVisible()
+    await page.getByTestId('view-trash').click()
+    await expect(page.getByTestId('note-item')).toHaveCount(2)
+  })
+
   test('keeps an archived note of an encrypted folder encrypted when it is edited', async ({ page }) => {
     const row = await createFolder(page, 'Private')
     await createNoteWith(page, 'Secret plans')

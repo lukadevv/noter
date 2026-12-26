@@ -4,7 +4,7 @@ import { ui } from '$lib/stores/ui.svelte'
 import { dialogs } from '$lib/stores/dialogs.svelte'
 import { keyring } from '$lib/crypto/keyring.svelte'
 import { confirm } from '$lib/stores/confirm.svelte'
-import { notesLostWith, nudgeFolder } from '$lib/db/repo/folders'
+import { deletionOutcome, nudgeFolder } from '$lib/db/repo/folders'
 import { t } from '$lib/i18n/index.svelte'
 
 /** Keyboard and menu reordering, one slot at a time, keeping focus on the row. */
@@ -99,19 +99,35 @@ export function folderMenuItems(id: string): MenuItem[] {
 }
 
 async function deleteFolder(id: string, name: string): Promise<void> {
-  const lost = await notesLostWith(id)
+  const { lost, trashed } = await deletionOutcome(id)
   if (lost > 0) {
-    const ok = await confirm.ask({
-      title: t('sidebar.deleteEncryptedTitle', { name }),
-      body: t('sidebar.deleteEncryptedBody', { count: lost }),
-      confirmLabel: t('note.menu.deleteForever'),
-      tone: 'danger',
-    })
+    // Either the folder itself is the encrypted one, or one somewhere inside it
+    // is, among notes that can wait in the trash like any other.
+    const ok = await confirm.ask(
+      keyring.isProtected(id)
+        ? {
+            title: t('sidebar.deleteEncryptedTitle', { name }),
+            body: t('sidebar.deleteEncryptedBody', { count: lost }),
+            confirmLabel: t('note.menu.deleteForever'),
+            tone: 'danger',
+          }
+        : {
+            title: t('sidebar.deleteMixedTitle', { name }),
+            body: [
+              t('sidebar.deleteMixedLost', { count: lost }),
+              ...(trashed > 0 ? [t('sidebar.deleteMixedTrashed', { count: trashed })] : []),
+            ].join(' '),
+            confirmLabel: t('sidebar.deleteFolder'),
+            tone: 'danger',
+          },
+    )
     if (!ok) return
   }
-  const count = lost > 0 ? 0 : (notes.counts.get(id) ?? 0)
   await notes.deleteFolder(id)
-  ui.toast(count > 0 ? t('toast.folderDeletedWithNotes', { count }) : t('toast.folderDeleted'), 'info')
+  ui.toast(
+    trashed > 0 ? t('toast.folderDeletedWithNotes', { count: trashed }) : t('toast.folderDeleted'),
+    'info',
+  )
 }
 
 /** Right-click on the empty part of the folder tree, where no row owns the menu. */

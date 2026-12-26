@@ -64,6 +64,16 @@ const de: Messages = {
       other:
         'Dieser Ordner ist verschlüsselt und nur seine Passphrase öffnet den Inhalt. Seine {count} Notizen können daher nicht im Papierkorb bleiben und werden jetzt gelöscht. Um sie zu behalten, entferne zuerst die Verschlüsselung.',
     },
+    deleteMixedTitle: '„{name}“ mit allem darin löschen?',
+    deleteMixedLost: {
+      one: 'Darin liegt {count} Notiz in einem verschlüsselten Ordner. Nur dessen Passphrase öffnet sie. Sie kann daher nicht im Papierkorb bleiben und wird jetzt gelöscht. Um sie zu behalten, entferne zuerst die Verschlüsselung.',
+      other:
+        'Darin liegen {count} Notizen in verschlüsselten Ordnern. Nur deren Passphrase öffnet sie. Sie können daher nicht im Papierkorb bleiben und werden jetzt gelöscht. Um sie zu behalten, entferne zuerst die Verschlüsselung.',
+    },
+    deleteMixedTrashed: {
+      one: '{count} weitere Notiz geht in den Papierkorb.',
+      other: '{count} weitere Notizen gehen in den Papierkorb.',
+    },
   },
 
   list: {

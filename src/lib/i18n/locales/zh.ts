@@ -66,6 +66,14 @@ const zh: Messages = {
       other:
         '此文件夹已加密，只有它的密码短语能打开其中的内容，所以里面的 {count} 条笔记不能放进回收站，会立即删除。要保留它们，请先移除加密。',
     },
+    deleteMixedTitle: '删除“{name}”及其中的所有内容？',
+    deleteMixedLost: {
+      other:
+        '其中的加密文件夹里有 {count} 条笔记。只有该文件夹的密码短语能打开它们，所以它们不能放进回收站，会立即删除。要保留它们，请先移除加密。',
+    },
+    deleteMixedTrashed: {
+      other: '另外 {count} 条笔记会移到回收站。',
+    },
   },
 
   list: {
