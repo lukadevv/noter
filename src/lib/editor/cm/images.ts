@@ -6,8 +6,15 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view'
+import { invertedEffects, isolateHistory } from '@codemirror/commands'
 import { syntaxTree } from '@codemirror/language'
-import { RangeSetBuilder, StateEffect, StateField, type EditorState } from '@codemirror/state'
+import {
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+  type ChangeDesc,
+  type EditorState,
+} from '@codemirror/state'
 import { referencedAssetIds } from '$lib/db/repo/assets'
 import { copyImage } from '$lib/images/clipboard'
 import { assetUrl } from '$lib/images/urls'
@@ -42,25 +49,38 @@ function openImage(view: EditorView, assetId: string): void {
  * Images taken out with the button, so its Undo can put them back. Positions
  * follow later edits, and the list lives in the note's own editor state: undoing
  * after switching notes finds nothing rather than writing into the wrong one.
+ *
+ * It is part of the undo history too. Ctrl+Z brings the image back and takes it
+ * off this list, or the button's Undo would then add it a second time.
  */
 interface Removed {
   key: number
   pos: number
   text: string
 }
-const removed = StateEffect.define<Removed>()
-const forgetRemoved = StateEffect.define<number>()
+const follow = {
+  map: (value: Removed, changes: ChangeDesc) => ({ ...value, pos: changes.mapPos(value.pos) }),
+}
+const removed = StateEffect.define<Removed>(follow)
+const forgetRemoved = StateEffect.define<Removed>(follow)
 const removedField = StateField.define<Removed[]>({
   create: () => [],
   update(list, tr) {
     let next = tr.docChanged ? list.map((r) => ({ ...r, pos: tr.changes.mapPos(r.pos) })) : list
     for (const effect of tr.effects) {
       if (effect.is(removed)) next = [...next, effect.value].slice(-5)
-      else if (effect.is(forgetRemoved)) next = next.filter((r) => r.key !== effect.value)
+      else if (effect.is(forgetRemoved)) next = next.filter((r) => r.key !== effect.value.key)
     }
     return next
   },
 })
+const removedHistory = invertedEffects.of((tr) =>
+  tr.effects.flatMap((effect) => {
+    if (effect.is(removed)) return [forgetRemoved.of(effect.value)]
+    if (effect.is(forgetRemoved)) return [removed.of(effect.value)]
+    return []
+  }),
+)
 let removals = 0
 
 /** Takes an image out of the note, along with its line when it had one to itself. */
@@ -85,6 +105,8 @@ function removeImage(view: EditorView, dom: HTMLElement): void {
   view.dispatch({
     changes: { from, to },
     effects: removed.of({ key, pos: from, text: doc.sliceString(from, to) }),
+    // A step of its own, so undoing it brings back the image and nothing else.
+    annotations: isolateHistory.of('full'),
     userEvent: 'delete.image',
   })
   ui.toast(t('note.image.removed'), 'info', {
@@ -94,7 +116,8 @@ function removeImage(view: EditorView, dom: HTMLElement): void {
       if (!entry || view.state.readOnly) return
       view.dispatch({
         changes: { from: entry.pos, insert: entry.text },
-        effects: forgetRemoved.of(key),
+        effects: forgetRemoved.of(entry),
+        annotations: isolateHistory.of('full'),
         userEvent: 'input.image',
       })
     },
@@ -261,7 +284,7 @@ const imageDecorations = ViewPlugin.fromClass(
   },
 )
 
-export const inlineImages = [removedField, imageDecorations]
+export const inlineImages = [removedField, removedHistory, imageDecorations]
 
 export interface PasteHandlers {
   /** Receives images pasted or dropped into the editor; returns markdown to insert. */

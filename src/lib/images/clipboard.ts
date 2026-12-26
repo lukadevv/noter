@@ -20,13 +20,44 @@ export async function copyImage(id: string): Promise<void> {
 }
 
 async function toPng(blob: Blob): Promise<Blob> {
-  const bitmap = await createImageBitmap(blob)
   const canvas = document.createElement('canvas')
-  canvas.width = bitmap.width
-  canvas.height = bitmap.height
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0)
-  bitmap.close()
+  const draw = (source: CanvasImageSource, width: number, height: number) => {
+    canvas.width = width
+    canvas.height = height
+    canvas.getContext('2d')!.drawImage(source, 0, 0, width, height)
+  }
+  if (blob.type === 'image/svg+xml') {
+    const url = URL.createObjectURL(blob)
+    try {
+      const { image, width, height } = await loadSvg(url)
+      draw(image, width, height)
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  } else {
+    const bitmap = await createImageBitmap(blob)
+    draw(bitmap, bitmap.width, bitmap.height)
+    bitmap.close()
+  }
   return new Promise((resolve, reject) => {
     canvas.toBlob((png) => (png ? resolve(png) : reject(new Error('No PNG'))), 'image/png')
   })
+}
+
+/** Longest edge of a drawing that does not say how big it is. */
+const SVG_EDGE = 1024
+
+/**
+ * Loads a vector image, which `createImageBitmap` cannot read. One with no size
+ * of its own gets one here: some browsers report it as 0 by 0 and draw nothing.
+ */
+async function loadSvg(url: string): Promise<{ image: HTMLImageElement; width: number; height: number }> {
+  const image = new Image()
+  image.src = url
+  await image.decode()
+  const width = image.naturalWidth || SVG_EDGE
+  const height = image.naturalHeight || SVG_EDGE
+  image.width = width
+  image.height = height
+  return { image, width, height }
 }

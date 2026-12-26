@@ -245,6 +245,28 @@ test.describe('images', () => {
       await expect.poll(async () => (await noteBodies(page))[0]).toBe(before)
     })
 
+    test('does not add a removed image twice when both ways of undoing are used', async ({ page }) => {
+      await noteWithImage(page)
+      await image(page).hover()
+      await page.getByLabel('Remove image').click()
+      await expect(image(page)).toHaveCount(0)
+      const undo = page.getByTestId('toast').getByRole('button', { name: 'Undo' })
+
+      // The keyboard brings it back; the button has nothing left to do.
+      await page.locator('.cm-content').press('ControlOrMeta+z')
+      await expect(image(page)).toHaveCount(1)
+      await undo.click()
+      await expect(page.getByTestId('toast').filter({ hasText: 'Image removed' })).toHaveCount(0)
+      await expect(image(page)).toHaveCount(1)
+
+      // And taken out again by redoing, it can still be put back.
+      await page.locator('.cm-content').press('ControlOrMeta+y')
+      await expect(image(page)).toHaveCount(0)
+      await page.locator('.cm-content').press('ControlOrMeta+z')
+      await expect(image(page)).toHaveCount(1)
+      await expect.poll(async () => (await noteBodies(page))[0]!.match(/img:/g)).toHaveLength(1)
+    })
+
     test('does not write a removed image into another note when undone from there', async ({ page }) => {
       await createNoteWith(page, 'Bystander')
       await createNote(page)
@@ -258,6 +280,42 @@ test.describe('images', () => {
       await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click()
       await expect(page.locator('.cm-content')).toHaveText('Bystander')
     })
+
+    // `sized` has a width and a height; the other only has proportions.
+    for (const [kind, size, expected] of [
+      ['sized', 'width="80" height="60"', [80, 60]],
+      ['with no size of its own', '', null],
+    ] as const) {
+      test(`copies a vector image ${kind} as a picture other apps can paste`, async ({ page, context }) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+        await createNoteWith(page, 'Diagram')
+        const chooser = page.waitForEvent('filechooser')
+        await noteMenu(page, 'Add images')
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 80 60"><rect width="80" height="60" fill="red"/></svg>`
+        await (
+          await chooser
+        ).setFiles({ name: 'd.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) })
+        // Its corner: a drawing this small has the remove button over the middle.
+        await image(page)
+          .locator('img')
+          .click({ position: { x: 3, y: 3 } })
+        await page.getByTestId('lightbox').getByLabel('Copy image').click()
+        await expect(page.getByTestId('toast').filter({ hasText: 'Image copied' })).toBeVisible()
+
+        const copied = await page.evaluate(async () => {
+          const [item] = await navigator.clipboard.read()
+          const picture = await createImageBitmap(await item!.getType('image/png'))
+          const canvas = new OffscreenCanvas(picture.width, picture.height)
+          const context = canvas.getContext('2d')!
+          context.drawImage(picture, 0, 0)
+          const middle = context.getImageData(picture.width / 2, picture.height / 2, 1, 1).data
+          return { size: [picture.width, picture.height], middle: [...middle] }
+        })
+        if (expected) expect(copied.size).toEqual(expected)
+        expect(copied.size[0]! / copied.size[1]!).toBeCloseTo(80 / 60, 1)
+        expect(copied.middle).toEqual([255, 0, 0, 255])
+      })
+    }
 
     test('offers what can be done with an image on a right-click', async ({ page }) => {
       await noteWithImage(page)
