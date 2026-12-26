@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import {
   closeSettings,
+  closeToast,
   createFolder,
   createNote,
   createNoteWith,
@@ -339,14 +340,14 @@ test.describe('notes and folders', () => {
     })
     const toast = (text: string) => page.getByTestId('toast').filter({ hasText: text })
     await page.locator('.cm-content').press('ControlOrMeta+End')
-    await page.keyboard.type(' edited')
-    await expect(toast('This could not be saved')).toBeVisible()
+    await page.keyboard.insertText(' edited')
+    await closeToast(page, 'This could not be saved')
 
     // Refused outright, it does not claim to have worked.
     await noteByTitle(page, 'First').click()
     await noteMenu(page, 'Move to trash')
-    await expect(toast('This could not be saved')).toBeVisible()
-    await expect(toast('Moved to trash')).toHaveCount(0)
+    await expect(toast('This could not be saved').last()).toBeVisible()
+    expect(await toast('Moved to trash').count()).toBe(0)
     await expect(page.getByTestId('note-item')).toHaveCount(2)
 
     // With space again it works at the first try, without an edit in between.

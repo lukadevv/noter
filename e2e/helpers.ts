@@ -264,6 +264,16 @@ export async function closeSettings(page: Page): Promise<void> {
   await expect(page.getByTestId('settings-dialog')).toBeHidden()
 }
 
+/**
+ * Waits for a message and closes it. A message that comes twice replaces itself,
+ * and for a moment both are there: closed first, the next one is surely new.
+ */
+export async function closeToast(page: Page, text: string): Promise<void> {
+  const toast = page.getByTestId('toast').filter({ hasText: text })
+  await toast.getByLabel('Dismiss').click()
+  await expect(toast).toHaveCount(0)
+}
+
 export async function openPalette(page: Page): Promise<void> {
   await page.keyboard.press('Control+k')
   await expect(page.getByTestId('palette')).toBeVisible()

@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createFolder, createNoteWith, encryptFolder, folderMenu, noteMenu, openApp } from './helpers'
+import {
+  closeToast,
+  createFolder,
+  createNoteWith,
+  encryptFolder,
+  folderMenu,
+  noteMenu,
+  openApp,
+} from './helpers'
 
 /** Folder names in tree order, with their nesting depth. */
 async function tree(page: Page): Promise<{ name: string; depth: number }[]> {
@@ -281,7 +289,7 @@ test.describe('dropping notes in the tree', () => {
     await items.filter({ hasText: 'Locked note' }).click({ modifiers: ['ControlOrMeta'] })
     await items.filter({ hasText: 'First note' }).dragTo(folder(page, 'Gamma'))
 
-    await expect(page.getByTestId('toast').filter({ hasText: 'Unlock the folder first' })).toBeVisible()
+    await closeToast(page, 'Unlock the folder first')
     expect((await filing(page))['First note']).toBe('Alpha')
     // Still selected, to try again once it is unlocked.
     await expect(page.getByTestId('bulk-bar')).toBeVisible()
@@ -289,7 +297,7 @@ test.describe('dropping notes in the tree', () => {
     // The same from the selection's own button.
     await page.getByRole('button', { name: 'Move selected notes to a folder' }).click()
     await page.getByTestId('menu-item').filter({ hasText: 'Gamma' }).click()
-    await expect(page.getByTestId('toast').filter({ hasText: 'Unlock the folder first' })).toBeVisible()
+    await closeToast(page, 'Unlock the folder first')
     expect((await filing(page))['First note']).toBe('Alpha')
   })
 
