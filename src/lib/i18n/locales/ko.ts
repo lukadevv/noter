@@ -59,6 +59,11 @@ const ko: Messages = {
     rename: '이름 바꾸기',
     folders: '폴더',
     folderName: '폴더 이름',
+    deleteEncryptedTitle: '“{name}”을(를) 영구 삭제할까요?',
+    deleteEncryptedBody: {
+      other:
+        '이 폴더는 암호화되어 있어 그 암호 문구로만 내용을 열 수 있습니다. 안에 있는 노트 {count}개는 휴지통에 보관할 수 없어 지금 삭제됩니다. 보관하려면 먼저 암호화를 해제하세요.',
+    },
   },
 
   list: {
@@ -1044,6 +1049,31 @@ const ko: Messages = {
       },
       anyway: '그래도 기록',
       cancel: '기록 안 함',
+    },
+    takenToday: '오늘 복용함 {times}',
+    loggedSkip: '{name}: 이번 복용을 건너뜀',
+    history: {
+      title: '기록',
+      all: '모든 약',
+      medication: '약',
+      view: '보기',
+      month: '월',
+      year: '연',
+      previous: '이전',
+      next: '다음',
+      adherence: '복약률',
+      streak: '빠짐없이',
+      days: { other: '{count}일' },
+      taken: '복용',
+      missed: '놓침',
+      skipped: '건너뜀',
+      full: '완료',
+      partial: '일부만',
+      nothing: '이날 기록이 없습니다.',
+      add: '복용 추가',
+      tookIt: '복용했음',
+      editTime: '시간 변경',
+      notTaken: '놓침',
     },
   },
 

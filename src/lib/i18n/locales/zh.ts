@@ -61,6 +61,11 @@ const zh: Messages = {
     rename: '重命名',
     folders: '文件夹',
     folderName: '文件夹名称',
+    deleteEncryptedTitle: '永久删除“{name}”？',
+    deleteEncryptedBody: {
+      other:
+        '此文件夹已加密，只有它的密码短语能打开其中的内容，所以里面的 {count} 条笔记不能放进回收站，会立即删除。要保留它们，请先移除加密。',
+    },
   },
 
   list: {
@@ -1039,6 +1044,31 @@ const zh: Messages = {
       },
       anyway: '仍然记录',
       cancel: '不记录',
+    },
+    takenToday: '今天已服用 {times}',
+    loggedSkip: '{name}：已跳过本次',
+    history: {
+      title: '历史记录',
+      all: '所有药物',
+      medication: '药物',
+      view: '视图',
+      month: '月',
+      year: '年',
+      previous: '上一个',
+      next: '下一个',
+      adherence: '依从率',
+      streak: '未漏服',
+      days: { other: '{count} 天' },
+      taken: '已服用',
+      missed: '漏服',
+      skipped: '跳过',
+      full: '全部服用',
+      partial: '部分服用',
+      nothing: '这一天没有记录。',
+      add: '补记一次',
+      tookIt: '其实已服用',
+      editTime: '修改时间',
+      notTaken: '漏服',
     },
   },
 

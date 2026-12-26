@@ -6,6 +6,7 @@ import {
   createNoteWith,
   encryptFolder,
   folderMenu,
+  noteMenu,
   noteBodies,
   openApp,
   typeMarkdown,
@@ -138,6 +139,45 @@ test.describe('folder encryption', () => {
     expect((await noteBodies(page)).join('\n')).not.toContain('FRESH-CANARY')
   })
 
+  test('asks before deleting an encrypted folder, whose notes nothing could open afterwards', async ({
+    page,
+  }) => {
+    const row = await createFolder(page, 'Private')
+    await createNoteWith(page, 'Secret plans')
+    await encryptFolder(page, row)
+
+    await folderMenu(page, row, 'Delete folder')
+    await expect(page.getByTestId('confirm-dialog')).toContainText('its 1 note cannot wait in the trash')
+    await page.getByTestId('confirm-cancel').click()
+    await expect(row).toBeVisible()
+    await expect(page.getByTestId('note-item')).toHaveCount(1)
+
+    await folderMenu(page, row, 'Delete folder')
+    await page.getByTestId('confirm-ok').click()
+    await expect(row).toHaveCount(0)
+    await page.getByTestId('view-trash').click()
+    await expect(page.getByTestId('note-item')).toHaveCount(0)
+  })
+
+  test('keeps the notes of a deleted subfolder readable under its encrypted parent', async ({ page }) => {
+    const parent = await createFolder(page, 'Private')
+    await folderMenu(page, parent, 'New subfolder')
+    await page.keyboard.press('Enter')
+    const rows = page.getByRole('tree').getByTestId('folder-row')
+    await rows.nth(1).getByTestId('folder-label').click()
+    await createNoteWith(page, 'Nested secret')
+    await encryptFolder(page, parent)
+
+    await folderMenu(page, rows.nth(1), 'Delete folder')
+    await expect(rows).toHaveCount(1)
+    await page.getByTestId('view-trash').click()
+    await page.getByTestId('note-item').click()
+    await noteMenu(page, 'Restore')
+    await parent.getByTestId('folder-label').click()
+    await page.getByTestId('note-item').click()
+    await expect(page.locator('.cm-content')).toHaveText('Nested secret')
+  })
+
   test('rejects the wrong passphrase', async ({ page }) => {
     const row = await createFolder(page, 'Private')
     await createNoteWith(page, 'Secret plans\nThe contents.')
@@ -146,8 +186,15 @@ test.describe('folder encryption', () => {
     await page.reload()
     await page.getByTestId('note-item').first().click()
 
-    await page.getByLabel('Folder passphrase').fill('not the passphrase')
-    await page.getByRole('button', { name: 'Unlock' }).click()
+    // What was typed can be checked.
+    const field = page.getByLabel('Folder passphrase')
+    await field.click()
+    await page.keyboard.type('not the passphrase')
+    await expect(field).toHaveAttribute('type', 'password')
+    await page.getByRole('button', { name: 'Show' }).click()
+    await expect(field).toHaveAttribute('type', 'text')
+    await expect(field).toBeFocused()
+    await page.keyboard.press('Enter')
 
     await expect(page.getByText('does not open this folder')).toBeVisible()
     await expect(page.locator('.cm-content')).toHaveCount(0)

@@ -3,7 +3,8 @@ import { notes } from '$lib/stores/notes.svelte'
 import { ui } from '$lib/stores/ui.svelte'
 import { dialogs } from '$lib/stores/dialogs.svelte'
 import { keyring } from '$lib/crypto/keyring.svelte'
-import { nudgeFolder } from '$lib/db/repo/folders'
+import { confirm } from '$lib/stores/confirm.svelte'
+import { notesLostWith, nudgeFolder } from '$lib/db/repo/folders'
 import { t } from '$lib/i18n/index.svelte'
 
 /** Keyboard and menu reordering, one slot at a time, keeping focus on the row. */
@@ -92,16 +93,25 @@ export function folderMenuItems(id: string): MenuItem[] {
       icon: 'trash',
       danger: true,
       separatorBefore: true,
-      run: () => {
-        const count = notes.counts.get(id) ?? 0
-        void notes.deleteFolder(id)
-        ui.toast(
-          count > 0 ? t('toast.folderDeletedWithNotes', { count }) : t('toast.folderDeleted'),
-          'info',
-        )
-      },
+      run: () => void deleteFolder(id, folder.name),
     },
   ]
+}
+
+async function deleteFolder(id: string, name: string): Promise<void> {
+  const lost = await notesLostWith(id)
+  if (lost > 0) {
+    const ok = await confirm.ask({
+      title: t('sidebar.deleteEncryptedTitle', { name }),
+      body: t('sidebar.deleteEncryptedBody', { count: lost }),
+      confirmLabel: t('note.menu.deleteForever'),
+      tone: 'danger',
+    })
+    if (!ok) return
+  }
+  const count = lost > 0 ? 0 : (notes.counts.get(id) ?? 0)
+  await notes.deleteFolder(id)
+  ui.toast(count > 0 ? t('toast.folderDeletedWithNotes', { count }) : t('toast.folderDeleted'), 'info')
 }
 
 /** Right-click on the empty part of the folder tree, where no row owns the menu. */

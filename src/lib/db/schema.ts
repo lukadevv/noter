@@ -285,6 +285,8 @@ export interface Med {
   perDose: number
   /** Paused medications keep their history but stop reminding. */
   active: Flag
+  /** When reminders were paused: nothing was missed then. `to` is null while they still are. */
+  pauses?: { from: number; to: number | null }[]
   /**
    * The due time a reminder was last fired for. Claimed in a transaction so a
    * dose reminds once, not once per open tab.
@@ -301,6 +303,8 @@ export interface Dose {
   /** When it was taken (or, for a skipped dose, when it was skipped). */
   takenAt: number
   status: 'taken' | 'skipped'
+  /** The interval in force then, so changing it does not turn past days into missed ones. */
+  intervalHours?: number
   createdAt: number
   updatedAt: number
 }

@@ -2,6 +2,7 @@ import { db } from '../db'
 import { ROOT, now, type Folder, type IconRef } from '../schema'
 import { uuid } from '$lib/utils/uuid'
 import { orderAfterLast, orderBetween } from '$lib/utils/order'
+import { deleteNoteForever } from './notes'
 
 export interface FolderNode extends Folder {
   children: FolderNode[]
@@ -101,22 +102,50 @@ export async function descendantIds(id: string): Promise<string[]> {
 
 /**
  * Deletes a folder subtree. Notes inside are moved to the trash rather than
- * destroyed, so a mis-click stays recoverable for the retention window.
+ * destroyed, so a mis-click stays recoverable for the retention window - except
+ * the ones nothing could open any more, see `notesLostWith`.
  */
 export async function deleteFolder(id: string): Promise<void> {
-  const ids = await descendantIds(id)
+  const { ids, notes, lost, home } = await folderContents(id)
   const ts = now()
   await db.transaction('rw', db.folders, db.notes, async () => {
-    const notes = await db.notes.where('folderId').anyOf(ids).toArray()
     await db.notes.bulkPut(
-      notes.map((n) =>
-        n.deletedAt
-          ? n
-          : { ...n, folderId: ROOT, deletedAt: ts, pinned: 0, pinnedInFolder: 0, updatedAt: ts },
-      ),
+      notes
+        .filter((n) => !lost.includes(n) && (!n.deletedAt || n.encrypted))
+        .map((n) => ({
+          ...n,
+          folderId: n.encrypted ? home : ROOT,
+          deletedAt: n.deletedAt || ts,
+          pinned: 0,
+          pinnedInFolder: 0,
+          updatedAt: ts,
+        })),
     )
     await db.folders.bulkDelete(ids)
   })
+  await Promise.all(lost.map((n) => deleteNoteForever(n.id)))
+}
+
+/** How many notes deleting a folder would destroy, since they could never be opened again. */
+export async function notesLostWith(id: string): Promise<number> {
+  return (await folderContents(id)).lost.length
+}
+
+/**
+ * What is inside a folder, and what happens to its encrypted notes if it goes.
+ *
+ * Their key hangs from the folder that was encrypted. When that one stays - a
+ * subfolder is deleted - they only need to stay under it (`home`). When it goes
+ * too, nothing can ever open them: they are `lost`.
+ */
+async function folderContents(id: string) {
+  const ids = await descendantIds(id)
+  const byId = new Map((await allFolders()).map((f) => [f.id, f]))
+  const notes = await db.notes.where('folderId').anyOf(ids).toArray()
+  const home = byId.get(id)?.parentId ?? ROOT
+  let guard = byId.get(home)
+  while (guard && !guard.encrypted) guard = byId.get(guard.parentId)
+  return { ids, notes, home, lost: guard ? [] : notes.filter((n) => n.encrypted) }
 }
 
 /** True when `maybeAncestor` is `id` itself or one of its ancestors. */

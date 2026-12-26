@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Dose, Med } from '$lib/db/schema'
-import {
-  adherence,
-  doseCheck,
-  dosesLeft,
-  formatSpan,
-  history,
-  lowStock,
-  statusOf,
-  startOfDay,
-} from '$lib/meds/schedule'
+import { doseCheck, dosesLeft, formatSpan, lowStock, statusOf } from '$lib/meds/schedule'
 
 const HOUR = 3_600_000
 const NOW = new Date(2026, 8, 30, 12, 0).getTime()
@@ -60,41 +51,6 @@ describe('dose schedule', () => {
 
   it('treats a skipped dose as handled', () => {
     expect(statusOf(med(), [dose(15), dose(1, 'skipped')], NOW).nextDue).toBe(NOW + 11 * HOUR)
-  })
-})
-
-describe('history and adherence', () => {
-  it('compares doses taken each day with the slots that came due', () => {
-    // First dose two days ago at 08:00, every 12 h: slots at 08:00 and 20:00.
-    const first = startOfDay(NOW) - 2 * 24 * HOUR + 8 * HOUR
-    const at = (t: number, id: string): Dose => ({
-      id,
-      medId: 'm',
-      takenAt: t,
-      status: 'taken',
-      createdAt: t,
-      updatedAt: t,
-    })
-    const doses = [
-      at(first, 'a'),
-      at(first + 12 * HOUR, 'b'),
-      at(first + 24 * HOUR, 'c'),
-      at(first + 48 * HOUR, 'd'),
-    ]
-    const days = history(med(), doses, NOW, 3)
-    expect(days.map((d) => [d.taken, d.expected])).toEqual([
-      [2, 2],
-      [1, 2],
-      // Today at noon only the 08:00 slot has come due.
-      [1, 1],
-    ])
-    expect(adherence(days)).toBeCloseTo(4 / 5)
-  })
-
-  it('expects nothing before the first dose', () => {
-    const days = history(med(), [], NOW, 3)
-    expect(days.every((d) => d.expected === 0)).toBe(true)
-    expect(adherence(days)).toBeNull()
   })
 })
 

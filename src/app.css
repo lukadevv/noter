@@ -257,6 +257,15 @@ a:hover {
   border-color: var(--accent-hover);
 }
 
+/* Faded accent under dark text cannot be read; off is grey instead. */
+.btn--primary:disabled {
+  border-color: var(--border);
+  background: var(--surface-3);
+  box-shadow: none;
+  color: var(--text-dim);
+  opacity: 0.8;
+}
+
 .btn--ghost {
   background: transparent;
   border-color: transparent;
@@ -482,6 +491,10 @@ a:hover {
 
 .ui-dialog--lg {
   --dialog-w: 44rem;
+}
+
+.ui-dialog--xl {
+  --dialog-w: 58rem;
 }
 
 .ui-dialog__head {

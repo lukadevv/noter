@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PasswordInput from './ui/PasswordInput.svelte'
   import Icon from './Icon.svelte'
   import { ui } from '$lib/stores/ui.svelte'
   import { notes } from '$lib/stores/notes.svelte'
@@ -210,10 +211,8 @@
 
   <div class="field">
     <label for="vault-pass">{t('settings.backup.passphrase')}</label>
-    <input
+    <PasswordInput
       id="vault-pass"
-      class="input"
-      type="password"
       autocomplete="new-password"
       placeholder={t('settings.backup.passphrasePlaceholder')}
       bind:value={vaultPassphrase}
@@ -259,9 +258,7 @@
       </p>
 
       {#if pending.header.encrypted}
-        <input
-          class="input"
-          type="password"
+        <PasswordInput
           autocomplete="current-password"
           placeholder={t('settings.backup.backupPassphrase')}
           aria-label="Backup passphrase"

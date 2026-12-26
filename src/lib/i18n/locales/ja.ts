@@ -59,6 +59,11 @@ const ja: Messages = {
     rename: '名前を変更',
     folders: 'フォルダー',
     folderName: 'フォルダー名',
+    deleteEncryptedTitle: '「{name}」を完全に削除しますか？',
+    deleteEncryptedBody: {
+      other:
+        'このフォルダーは暗号化されており、中身を開けるのはそのパスフレーズだけです。中の {count} 件のノートはゴミ箱に残せず、今すぐ削除されます。残すには、先に暗号化を解除してください。',
+    },
   },
 
   list: {
@@ -1047,6 +1052,31 @@ const ja: Messages = {
       },
       anyway: 'それでも記録する',
       cancel: '記録しない',
+    },
+    takenToday: '今日服用済み {times}',
+    loggedSkip: '{name}：今回の服用をスキップしました',
+    history: {
+      title: '履歴',
+      all: 'すべての薬',
+      medication: '薬',
+      view: '表示',
+      month: '月',
+      year: '年',
+      previous: '前へ',
+      next: '次へ',
+      adherence: '服薬率',
+      streak: '飲み忘れなし',
+      days: { other: '{count} 日' },
+      taken: '服用',
+      missed: '飲み忘れ',
+      skipped: 'スキップ',
+      full: '完了',
+      partial: '一部のみ',
+      nothing: 'この日の記録はありません。',
+      add: '服用を追加',
+      tookIt: '服用した',
+      editTime: '時刻を変更',
+      notTaken: '飲み忘れ',
     },
   },
 

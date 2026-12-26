@@ -5,10 +5,10 @@
   import BottomBar from '$components/shell/BottomBar.svelte'
   import Skeleton from '$components/ui/Skeleton.svelte'
   import Toasts from '$components/Toasts.svelte'
-  import Lightbox from '$components/Lightbox.svelte'
   import Lazy from '$components/Lazy.svelte'
   import ContextMenu from '$components/ContextMenu.svelte'
   import { dialogs } from '$lib/stores/dialogs.svelte'
+  import { lightbox } from '$lib/stores/lightbox.svelte'
   import { confirm } from '$lib/stores/confirm.svelte'
   import { alerts } from '$lib/stores/alerts.svelte'
   import { notes } from '$lib/stores/notes.svelte'
@@ -426,7 +426,9 @@
 {/if}
 
 <ContextMenu />
-<Lightbox />
+{#if lightbox.open}
+  <Lazy load={() => import('$components/Lightbox.svelte')} />
+{/if}
 <Toasts />
 
 <style>

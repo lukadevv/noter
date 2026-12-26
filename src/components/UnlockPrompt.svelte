@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
+  import PasswordInput from './ui/PasswordInput.svelte'
   import { keyring } from '$lib/crypto/keyring.svelte'
   import { notes } from '$lib/stores/notes.svelte'
   import { t } from '$lib/i18n/index.svelte'
@@ -42,14 +43,13 @@
   </p>
 
   <form onsubmit={unlock}>
-    <!-- svelte-ignore a11y_autofocus -->
-    <input
-      class="input"
-      type="password"
+    <PasswordInput
       autocomplete="current-password"
       placeholder={t('lock.passphrase')}
       aria-label={t('lock.folderPassphrase')}
       autofocus
+      invalid={!!error}
+      oninput={() => (error = '')}
       bind:value={passphrase}
     />
     <button class="btn btn--primary" disabled={busy || !passphrase}>
@@ -58,7 +58,7 @@
   </form>
 
   {#if error}
-    <p class="error">{error}</p>
+    <p class="error" role="alert">{error}</p>
   {/if}
 </div>
 
