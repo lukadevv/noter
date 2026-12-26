@@ -245,6 +245,18 @@
           </span>
         {/if}
 
+        {#if !ui.narrow}
+          <button
+            class="btn btn--ghost btn--icon"
+            data-testid="focus-mode"
+            aria-pressed={ui.focusMode}
+            aria-label={t(ui.focusMode ? 'note.exitFocus' : 'note.focus')}
+            title="{t(ui.focusMode ? 'note.exitFocus' : 'note.focus')} ({formatShortcut('Mod+Shift+F')})"
+            onclick={() => (ui.focusMode = !ui.focusMode)}
+          >
+            <Icon name={ui.focusMode ? 'minimize-2' : 'maximize-2'} size={16} />
+          </button>
+        {/if}
         {#if current.deletedAt === 0}
           {@const pinned = current.pinned === 1 || current.pinnedInFolder === 1}
           <button

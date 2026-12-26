@@ -75,4 +75,35 @@ test.describe('narrow layout', () => {
 
     await expect(page.locator('.cm-content')).toContainText('Findable on mobile')
   })
+
+  test('leads from a folder to its notes, and names a new one', async ({ page }) => {
+    await openApp(page)
+    await page.getByLabel('Back to folders').click()
+    await page.getByTestId('new-folder').click()
+    await expect(page.locator('input.rename')).toBeFocused()
+    await page.keyboard.type('Pocket')
+    await page.keyboard.press('Enter')
+    await page.getByTestId('folder-row').getByTestId('folder-label').click()
+    await expect(page.getByTestId('list-heading')).toHaveText('Pocket')
+
+    // Every view of the sidebar leads to its list, not only the folders.
+    for (const view of ['view-archive', 'view-trash', 'view-all']) {
+      await page.getByLabel('Back to folders').click()
+      await page.getByTestId(view).click()
+      await expect(page.getByTestId('note-list')).toBeVisible()
+    }
+  })
+
+  test('comes back to the list where it was left', async ({ page }) => {
+    await openApp(page)
+    await createNoteWith(page, 'On the go')
+    await page.getByLabel('Back to list').click()
+    await page.getByTestId('nav-habits').click()
+    await page.getByTestId('nav-notes').click()
+    await expect(page.getByTestId('note-list')).toBeVisible()
+    await expect(page.getByTestId('note-item')).toHaveCount(1)
+    // There are no columns to hide on a phone.
+    await page.getByTestId('note-item').click()
+    await expect(page.getByTestId('focus-mode')).toHaveCount(0)
+  })
 })

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick, untrack } from 'svelte'
   import Icon from './Icon.svelte'
   import type { FolderNode } from '$lib/db/repo/folders'
   import type { DropPosition } from '$lib/ui-types'
@@ -20,9 +21,14 @@
     /** Whether there is anything to unfold, subfolders or notes. */
     foldable: boolean
     dropTarget: DropPosition | null
-    onselect: (id: string) => void
+    /** Its name is being typed; the store decides which, so a new folder can start that way. */
+    renaming: boolean
+    onselect: (id: string, event: MouseEvent) => void
     ontoggle: (id: string) => void
-    onrename: (id: string, name: string) => void
+    /** Starts typing the name. */
+    onrenamestart: (id: string) => void
+    /** Done typing. Null leaves the name as it was. */
+    onrename: (id: string, name: string | null) => void
     ondropfolder: (draggedId: string, targetId: string, position: DropPosition) => void
     ondropnote: (noteId: string, folderId: string) => void
     ondraghover: (id: string | null, position: DropPosition | null) => void
@@ -36,8 +42,10 @@
     expanded,
     foldable,
     dropTarget,
+    renaming,
     onselect,
     ontoggle,
+    onrenamestart,
     onrename,
     ondropfolder,
     ondropnote,
@@ -45,39 +53,39 @@
     onnudge,
   }: Props = $props()
 
-  let renaming = $state(false)
   let draft = $state('')
   let menuButton = $state<HTMLElement | null>(null)
   let renameInput = $state<HTMLInputElement | null>(null)
+  let row = $state<HTMLElement | null>(null)
 
   // The `autofocus` attribute is unreliable for elements added after load, so
   // the rename field is focused (and its text selected) explicitly.
   $effect(() => {
-    if (renaming && renameInput) {
-      renameInput.focus()
-      renameInput.select()
-    }
+    if (!renameInput) return
+    draft = renameInput.value = untrack(() => node.name)
+    renameInput.focus()
+    renameInput.select()
   })
 
-  function startRename() {
-    draft = node.name
-    renaming = true
-  }
+  const startRename = () => onrenamestart(node.id)
 
-  function commitRename() {
+  function finishRename(keep: boolean) {
+    // Closing the field also takes its focus away, which would finish it twice.
     if (!renaming) return
-    renaming = false
-    if (draft.trim() && draft !== node.name) onrename(node.id, draft)
+    const name = draft.trim()
+    onrename(node.id, keep && name && name !== node.name ? name : null)
   }
 
   function onRenameKey(event: KeyboardEvent) {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      commitRename()
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      renaming = false
-    }
+    // Nothing typed here is meant for the tree behind it, and the Enter that
+    // accepts a suggestion from an input method is not the end of the name.
+    event.stopPropagation()
+    if (event.isComposing) return
+    if (event.key !== 'Enter' && event.key !== 'Escape') return
+    event.preventDefault()
+    finishRename(event.key === 'Enter')
+    // Back to the row, so the keyboard carries on from the folder just named.
+    void tick().then(() => row?.querySelector<HTMLElement>('[data-testid="folder-label"]')?.focus())
   }
 
   function onDragStart(event: DragEvent) {
@@ -167,6 +175,7 @@
 
 <div
   class="row"
+  bind:this={row}
   data-testid="folder-row"
   data-folder-id={node.id}
   class:row--active={active}
@@ -188,7 +197,7 @@
     ondraghover(null, null)
   }}
   onkeydown={onKeydown}
-  use:contextmenu={() => (renaming ? [] : folderMenuItems(node.id, { onrename: startRename }))}
+  use:contextmenu={() => (renaming ? [] : folderMenuItems(node.id))}
 >
   <button
     class="twisty"
@@ -202,31 +211,39 @@
     <Icon name="chevron-right" size={13} class={expanded ? 'rotated' : ''} />
   </button>
 
-  <button
-    class="label"
-    data-testid="folder-label"
-    onclick={() => onselect(node.id)}
-    ondblclick={startRename}
-  >
+  {#snippet icon()}
     <span class="icon" style={node.color ? `color: ${node.color}` : ''}>
       <Icon name={node.icon} size={15} />
     </span>
-    {#if renaming}
+  {/snippet}
+
+  <!-- Not a button while its name is typed: a space in the name would press it. -->
+  {#if renaming}
+    <div class="label">
+      {@render icon()}
       <input
         class="rename"
+        aria-label={t('sidebar.folderName')}
         bind:this={renameInput}
         bind:value={draft}
-        onblur={commitRename}
+        onblur={() => finishRename(true)}
         onkeydown={onRenameKey}
-        onclick={(e) => e.stopPropagation()}
       />
-    {:else}
+    </div>
+  {:else}
+    <button
+      class="label"
+      data-testid="folder-label"
+      onclick={(e) => onselect(node.id, e)}
+      ondblclick={startRename}
+    >
+      {@render icon()}
       <span class="name truncate">{node.name}</span>
       {#if node.encrypted || keyring.isProtected(node.id)}
         <span class="lock" title={t('sidebar.encryptedFolder')}><Icon name="lock" size={11} /></span>
       {/if}
-    {/if}
-  </button>
+    </button>
+  {/if}
 
   {#if !renaming}
     <span class="count" class:count--hidden={count === 0}>{count}</span>
@@ -236,12 +253,7 @@
       aria-label={t('sidebar.folderActions')}
       onclick={(e) => {
         e.stopPropagation()
-        if (menuButton)
-          menu.open(
-            folderMenuItems(node.id, { onrename: startRename }),
-            menuButton,
-            t('sidebar.folderActions'),
-          )
+        if (menuButton) menu.open(folderMenuItems(node.id), menuButton, t('sidebar.folderActions'))
       }}
     >
       <Icon name="more" size={14} />

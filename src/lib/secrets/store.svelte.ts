@@ -35,6 +35,14 @@ export interface OpenSecret extends SecretData {
   updatedAt: number
 }
 
+export interface VaultView {
+  query: string
+  filter: SecretKind | 'all' | 'favorites'
+  selectedId: string | null
+}
+
+const START: VaultView = { query: '', filter: 'all', selectedId: null }
+
 /** The fields each kind starts with. */
 export const KIND_FIELDS: Record<SecretKind, { key: string; secret: boolean; multiline?: boolean }[]> = {
   login: [
@@ -90,6 +98,8 @@ class SecretsStore {
   unlocked = $state(false)
   items = $state<OpenSecret[]>([])
   count = $state(0)
+  /** Where the person was in the vault. Kept while it is open and forgotten when it locks. */
+  view = $state<VaultView>({ ...START })
 
   #key: CryptoKey | null = null
   #lockAt = 0
@@ -167,6 +177,7 @@ class SecretsStore {
     this.unlocked = false
     vaultStatus.unlocked = false
     this.items = []
+    this.view = { ...START }
     clearTimeout(this.#timer)
   }
 

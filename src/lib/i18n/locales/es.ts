@@ -57,6 +57,7 @@ const es: Messages = {
     encryptedFolder: 'Carpeta cifrada',
     rename: 'Renombrar',
     folders: 'Carpetas',
+    folderName: 'Nombre de la carpeta',
   },
 
   list: {
@@ -82,6 +83,31 @@ const es: Messages = {
     restoreSelected: 'Restaurar las notas seleccionadas',
     deleteSelectedForever: 'Eliminar definitivamente las notas seleccionadas',
     noFolder: 'Todas las notas (sin carpeta)',
+    viewOptions: 'Ordenar y filtrar',
+    clearFilters: 'Quitar filtros',
+    removeFilter: 'Quitar filtro: {filter}',
+    noneMatchFilters: 'Ninguna nota coincide con estos filtros.',
+    sort: {
+      updated: 'Última modificación',
+      created: 'Fecha de creación',
+      title: 'Título',
+      newest: 'Más nuevas primero',
+      oldest: 'Más viejas primero',
+      az: 'De la A a la Z',
+      za: 'De la Z a la A',
+    },
+    filter: {
+      pinned: 'Fijadas',
+      tasks: 'Con tareas pendientes',
+      images: 'Con imágenes',
+      since: 'Modificadas',
+    },
+    since: {
+      0: 'En cualquier momento',
+      1: 'Modificadas hoy',
+      7: 'Últimos 7 días',
+      30: 'Últimos 30 días',
+    },
   },
 
   note: {
@@ -118,6 +144,8 @@ const es: Messages = {
       remove: 'Quitar imagen',
       removed: 'Imagen quitada.',
     },
+    focus: 'Modo enfoque',
+    exitFocus: 'Salir del modo enfoque',
   },
 
   board: {

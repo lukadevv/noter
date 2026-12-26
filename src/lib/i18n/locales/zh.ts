@@ -60,6 +60,7 @@ const zh: Messages = {
     encryptedFolder: '已加密的文件夹',
     rename: '重命名',
     folders: '文件夹',
+    folderName: '文件夹名称',
   },
 
   list: {
@@ -85,6 +86,31 @@ const zh: Messages = {
     restoreSelected: '恢复所选笔记',
     deleteSelectedForever: '永久删除所选笔记',
     noFolder: '全部笔记（无文件夹）',
+    viewOptions: '排序和筛选',
+    clearFilters: '清除筛选',
+    removeFilter: '移除筛选：{filter}',
+    noneMatchFilters: '没有符合这些筛选条件的笔记。',
+    sort: {
+      updated: '修改时间',
+      created: '创建时间',
+      title: '标题',
+      newest: '最新在前',
+      oldest: '最早在前',
+      az: 'A 到 Z',
+      za: 'Z 到 A',
+    },
+    filter: {
+      pinned: '已置顶',
+      tasks: '有待办任务',
+      images: '有图片',
+      since: '修改于',
+    },
+    since: {
+      0: '任何时间',
+      1: '今天修改',
+      7: '最近 7 天',
+      30: '最近 30 天',
+    },
   },
 
   note: {
@@ -121,6 +147,8 @@ const zh: Messages = {
       remove: '移除图片',
       removed: '图片已移除。',
     },
+    focus: '专注模式',
+    exitFocus: '退出专注模式',
   },
 
   board: {

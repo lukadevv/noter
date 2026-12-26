@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** Outlives the section, which is taken down whenever another one is opened. */
+  const view = $state({ archived: false })
+</script>
+
 <script lang="ts">
   import { flip } from 'svelte/animate'
   import Icon from '../Icon.svelte'
@@ -19,7 +24,6 @@
   habits.start()
 
   let editing = $state<Habit | null | 'new'>(null)
-  let showArchived = $state(false)
 
   let archived = $derived(habits.habits.filter((h) => h.archived))
   let todays = $derived(habits.active.filter((h) => expectedOn(h, habits.today)))
@@ -116,13 +120,13 @@
       <section class="archived">
         <button
           class="btn btn--ghost"
-          aria-expanded={showArchived}
-          onclick={() => (showArchived = !showArchived)}
+          aria-expanded={view.archived}
+          onclick={() => (view.archived = !view.archived)}
         >
-          <Icon name={showArchived ? 'chevron-down' : 'chevron-right'} size={14} />
+          <Icon name={view.archived ? 'chevron-down' : 'chevron-right'} size={14} />
           {t('habits.archived', { count: archived.length })}
         </button>
-        {#if showArchived}
+        {#if view.archived}
           <div class="list">
             {#each archived as habit, i (habit.id)}
               <HabitCard {habit} index={i} onedit={(h) => (editing = h)} ondelete={(h) => void remove(h)} />

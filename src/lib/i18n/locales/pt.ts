@@ -57,6 +57,7 @@ const pt: Messages = {
     encryptedFolder: 'Pasta criptografada',
     rename: 'Renomear',
     folders: 'Pastas',
+    folderName: 'Nome da pasta',
   },
 
   list: {
@@ -82,6 +83,31 @@ const pt: Messages = {
     restoreSelected: 'Restaurar as notas selecionadas',
     deleteSelectedForever: 'Excluir permanentemente as notas selecionadas',
     noFolder: 'Todas as notas (sem pasta)',
+    viewOptions: 'Ordenar e filtrar',
+    clearFilters: 'Limpar filtros',
+    removeFilter: 'Remover filtro: {filter}',
+    noneMatchFilters: 'Nenhuma nota corresponde a estes filtros.',
+    sort: {
+      updated: 'Última modificação',
+      created: 'Data de criação',
+      title: 'Título',
+      newest: 'Mais recentes primeiro',
+      oldest: 'Mais antigas primeiro',
+      az: 'De A a Z',
+      za: 'De Z a A',
+    },
+    filter: {
+      pinned: 'Fixadas',
+      tasks: 'Com tarefas pendentes',
+      images: 'Com imagens',
+      since: 'Modificadas',
+    },
+    since: {
+      0: 'Em qualquer momento',
+      1: 'Modificadas hoje',
+      7: 'Últimos 7 dias',
+      30: 'Últimos 30 dias',
+    },
   },
 
   note: {
@@ -118,6 +144,8 @@ const pt: Messages = {
       remove: 'Remover imagem',
       removed: 'Imagem removida.',
     },
+    focus: 'Modo foco',
+    exitFocus: 'Sair do modo foco',
   },
 
   board: {

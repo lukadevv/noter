@@ -108,12 +108,10 @@
         if (ui.narrow) ui.showPane('note')
         break
       case 'tag':
-        notes.setScope({ kind: 'tag', tag: row.tag })
-        if (ui.narrow) ui.showPane('list')
+        notes.browse({ kind: 'tag', tag: row.tag })
         break
       case 'search':
-        notes.setScope({ kind: 'search', query: row.query })
-        if (ui.narrow) ui.showPane('list')
+        notes.browse({ kind: 'search', query: row.query })
         break
     }
   }

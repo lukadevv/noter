@@ -57,6 +57,7 @@ const fr: Messages = {
     encryptedFolder: 'Dossier chiffré',
     rename: 'Renommer',
     folders: 'Dossiers',
+    folderName: 'Nom du dossier',
   },
 
   list: {
@@ -82,6 +83,31 @@ const fr: Messages = {
     restoreSelected: 'Restaurer les notes sélectionnées',
     deleteSelectedForever: 'Supprimer définitivement les notes sélectionnées',
     noFolder: 'Toutes les notes (sans dossier)',
+    viewOptions: 'Trier et filtrer',
+    clearFilters: 'Effacer les filtres',
+    removeFilter: 'Retirer le filtre : {filter}',
+    noneMatchFilters: 'Aucune note ne correspond à ces filtres.',
+    sort: {
+      updated: 'Dernière modification',
+      created: 'Date de création',
+      title: 'Titre',
+      newest: 'Plus récentes d’abord',
+      oldest: 'Plus anciennes d’abord',
+      az: 'De A à Z',
+      za: 'De Z à A',
+    },
+    filter: {
+      pinned: 'Épinglées',
+      tasks: 'Avec tâches à faire',
+      images: 'Avec images',
+      since: 'Modifiées',
+    },
+    since: {
+      0: 'À tout moment',
+      1: 'Modifiées aujourd’hui',
+      7: '7 derniers jours',
+      30: '30 derniers jours',
+    },
   },
 
   note: {
@@ -118,6 +144,8 @@ const fr: Messages = {
       remove: 'Retirer l’image',
       removed: 'Image retirée.',
     },
+    focus: 'Mode concentration',
+    exitFocus: 'Quitter le mode concentration',
   },
 
   board: {

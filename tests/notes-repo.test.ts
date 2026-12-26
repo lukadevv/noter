@@ -90,7 +90,7 @@ describe('note lifecycle', () => {
     // there and leave the list in an arbitrary order.
     await notesRepo.moveNote(incoming.id, folder.id, null, null)
 
-    const inFolder = await notesRepo.listByFolder(folder.id)
+    const inFolder = (await notesRepo.listByFolder(folder.id)).sort((a, b) => a.order - b.order)
     expect(inFolder.map((n) => n.title)).toEqual(['first', 'second', 'incoming'])
     expect(inFolder[2]!.order).toBeGreaterThan(second.order)
     expect(second.order).toBeGreaterThan(first.order)
@@ -104,21 +104,8 @@ describe('note lifecycle', () => {
 
     await notesRepo.moveNote(incoming.id, folder.id, first.id, second.id)
 
-    expect((await notesRepo.listByFolder(folder.id)).map((n) => n.title)).toEqual([
-      'first',
-      'incoming',
-      'second',
-    ])
-  })
-
-  it('sorts pinned notes to the top', async () => {
-    const shared = (await import('$lib/db/db')).db
-    const plain = await notesRepo.createNote({ title: 'plain' })
-    const pinned = await notesRepo.createNote({ title: 'pinned' })
-    await shared.notes.update(pinned.id, { pinned: 1 })
-
-    const sorted = notesRepo.sortForList(await notesRepo.listAll())
-    expect(sorted.map((n) => n.id)).toEqual([pinned.id, plain.id])
+    const placed = (await notesRepo.listByFolder(folder.id)).sort((a, b) => a.order - b.order)
+    expect(placed.map((n) => n.title)).toEqual(['first', 'incoming', 'second'])
   })
 })
 

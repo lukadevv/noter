@@ -71,6 +71,7 @@ export const en = {
     encryptedFolder: 'Encrypted folder',
     rename: 'Rename',
     folders: 'Folders',
+    folderName: 'Folder name',
   },
 
   list: {
@@ -96,6 +97,31 @@ export const en = {
     restoreSelected: 'Restore selected notes',
     deleteSelectedForever: 'Delete selected notes permanently',
     noFolder: 'All notes (no folder)',
+    viewOptions: 'Sort and filter',
+    clearFilters: 'Clear filters',
+    removeFilter: 'Remove filter: {filter}',
+    noneMatchFilters: 'No notes match these filters.',
+    sort: {
+      updated: 'Last modified',
+      created: 'Date created',
+      title: 'Title',
+      newest: 'Newest first',
+      oldest: 'Oldest first',
+      az: 'A to Z',
+      za: 'Z to A',
+    },
+    filter: {
+      pinned: 'Pinned',
+      tasks: 'With open tasks',
+      images: 'With images',
+      since: 'Modified',
+    },
+    since: {
+      0: 'Any time',
+      1: 'Modified today',
+      7: 'Last 7 days',
+      30: 'Last 30 days',
+    },
   },
 
   note: {
@@ -132,6 +158,8 @@ export const en = {
       remove: 'Remove image',
       removed: 'Image removed.',
     },
+    focus: 'Focus mode',
+    exitFocus: 'Exit focus mode',
   },
 
   board: {

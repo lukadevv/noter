@@ -57,6 +57,7 @@ const it: Messages = {
     encryptedFolder: 'Cartella cifrata',
     rename: 'Rinomina',
     folders: 'Cartelle',
+    folderName: 'Nome della cartella',
   },
 
   list: {
@@ -82,6 +83,31 @@ const it: Messages = {
     restoreSelected: 'Ripristina le note selezionate',
     deleteSelectedForever: 'Elimina definitivamente le note selezionate',
     noFolder: 'Tutte le note (senza cartella)',
+    viewOptions: 'Ordina e filtra',
+    clearFilters: 'Rimuovi filtri',
+    removeFilter: 'Rimuovi filtro: {filter}',
+    noneMatchFilters: 'Nessuna nota corrisponde a questi filtri.',
+    sort: {
+      updated: 'Ultima modifica',
+      created: 'Data di creazione',
+      title: 'Titolo',
+      newest: 'Prima le più recenti',
+      oldest: 'Prima le più vecchie',
+      az: 'Dalla A alla Z',
+      za: 'Dalla Z alla A',
+    },
+    filter: {
+      pinned: 'Fissate',
+      tasks: 'Con attività da fare',
+      images: 'Con immagini',
+      since: 'Modificate',
+    },
+    since: {
+      0: 'In qualsiasi momento',
+      1: 'Modificate oggi',
+      7: 'Ultimi 7 giorni',
+      30: 'Ultimi 30 giorni',
+    },
   },
 
   note: {
@@ -118,6 +144,8 @@ const it: Messages = {
       remove: 'Rimuovi immagine',
       removed: 'Immagine rimossa.',
     },
+    focus: 'Modalità concentrazione',
+    exitFocus: 'Esci dalla modalità concentrazione',
   },
 
   board: {

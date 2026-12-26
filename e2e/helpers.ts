@@ -178,7 +178,7 @@ export async function renameFolder(page: Page, row: Locator, name: string): Prom
 }
 
 /**
- * Creates a folder and renames it, returning its row locator.
+ * Creates a folder, names it and selects it, returning its row locator.
  *
  * The row is addressed by position, not by text: starting a rename swaps the
  * name for an input, so a text-based locator would stop matching exactly when it
@@ -193,9 +193,7 @@ export async function createFolder(page: Page, name: string): Promise<Locator> {
   await page.getByTestId('new-folder').click()
   await expect(rows).toHaveCount(before + 1)
 
-  // New folders are appended, so the new one is the last row.
-  await rows.nth(before).getByTestId('folder-label').dblclick()
-
+  // A new folder asks for its name straight away.
   const input = tree.locator('input.rename')
   await expect(input).toBeFocused()
   await input.fill(name)
@@ -203,6 +201,7 @@ export async function createFolder(page: Page, name: string): Promise<Locator> {
 
   const renamed = tree.getByTestId('folder-row').filter({ hasText: name }).first()
   await expect(renamed).toBeVisible()
+  await renamed.getByTestId('folder-label').click()
   return renamed
 }
 

@@ -50,8 +50,9 @@ export async function deleteAsset(id: string): Promise<void> {
 /** Matches every `![[img:<id>]]` reference in a note body. */
 export const IMAGE_REF = /!\[\[img:([0-9a-f-]{36})\]\]/g
 
+/** The images a note uses, in order, each one once however often it appears. */
 export function referencedAssetIds(body: string): string[] {
-  return [...body.matchAll(IMAGE_REF)].map((match) => match[1]!)
+  return [...new Set([...body.matchAll(IMAGE_REF)].map((match) => match[1]!))]
 }
 
 /**

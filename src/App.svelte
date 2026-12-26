@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import NotesShell from '$components/shell/NotesShell.svelte'
   import NavRail from '$components/shell/NavRail.svelte'
   import BottomBar from '$components/shell/BottomBar.svelte'
@@ -16,14 +17,15 @@
   import { ui } from '$lib/stores/ui.svelte'
   import { initUiSounds, uiSound } from '$lib/audio/ui-sounds'
   import {
-    ALL_NOTES,
     currentRoute,
+    navigate,
     onRouteChange,
     replaceRoute,
     sectionOf,
     type Route,
   } from './routes/router'
-  import { goTo, openNote, openSettings } from '$lib/nav'
+  import { goTo, lastNotesRoute, openNote, openSettings, rememberNotes } from '$lib/nav'
+  import { keepScroll } from '$lib/ui/keep-scroll'
   import { snapshot } from '$lib/db/repo/versions'
   import { purgeExpiredTrash } from '$lib/db/repo/notes'
   import * as notesRepo from '$lib/db/repo/notes'
@@ -108,7 +110,8 @@
       : [],
   )
 
-  $effect(() => {
+  // Once, whatever it reads: an effect would start the app over when any of it changes.
+  onMount(() => {
     const stopLive = notes.start()
     const stopViewport = ui.watchViewport()
     const stopRoute = onRouteChange(applyRoute)
@@ -117,7 +120,7 @@
     // Opening the app with no address shows the start section the user chose.
     // Settings are loaded first so that choice is known before the first route.
     void theme.load().then(() => {
-      if (!location.hash && theme.settings.startSection === 'notes') replaceRoute(ALL_NOTES)
+      if (!location.hash && theme.settings.startSection === 'notes') replaceRoute(lastNotesRoute())
       applyRoute(currentRoute())
     })
     applyRoute(currentRoute())
@@ -217,22 +220,13 @@
     // Only while the notes are on screen: elsewhere this would drag the
     // address back to a notes route and throw the user out of their section.
     if (applyingRoute || sharedPayload || ui.section !== 'notes') return
-    switch (scope.kind) {
-      case 'folder':
-        replaceRoute({ kind: 'notes', folderId: scope.id, noteId })
-        break
-      case 'tag':
-        replaceRoute({ kind: 'tag', tag: scope.tag, noteId })
-        break
-      case 'smart':
-        replaceRoute({ kind: 'smart', id: scope.id, noteId })
-        break
-      case 'search':
-        replaceRoute({ kind: 'search', query: scope.query, noteId })
-        break
-      default:
-        replaceRoute({ kind: scope.kind, noteId })
-    }
+    const route: Route =
+      scope.kind === 'folder' ? { kind: 'notes', folderId: scope.id, noteId } : { ...scope, noteId }
+    rememberNotes(route)
+    // Moving around the notes rewrites one history entry; arriving from another
+    // section adds one, so Back leads there again.
+    if (sectionOf(currentRoute()) === 'notes') replaceRoute(route)
+    else navigate(route)
   })
 
   /** Nothing may be lost on tab switch, navigation away or app close. */
@@ -268,6 +262,13 @@
       theme.update({ sidebarCollapsed: !theme.settings.sidebarCollapsed })
       return
     }
+    if (meta && event.shiftKey && key === 'f') {
+      // Only where it means something; anywhere else the browser keeps the keys.
+      if (ui.section !== 'notes' || ui.narrow || !notes.activeNote) return
+      event.preventDefault()
+      ui.focusMode = !ui.focusMode
+      return
+    }
     if (meta && !event.shiftKey && !event.altKey && /^[1-9]$/.test(event.key)) {
       const entry = SECTIONS[Number(event.key) - 1]
       if (entry) {
@@ -285,13 +286,18 @@
       event.preventDefault()
       void notes.openScratchpad().then((note) => {
         notes.select(note.id)
-        goTo('notes')
         if (ui.narrow) ui.showPane('note')
       })
       return
     }
-    if (event.key === 'Escape' && paletteOpen) paletteOpen = false
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    if (paletteOpen) paletteOpen = false
+    // Escape belongs to whatever is open on top first.
+    else if (ui.focusMode && ui.section === 'notes' && !document.querySelector(OVERLAYS))
+      ui.focusMode = false
   }
+
+  const OVERLAYS = '[role="dialog"], [role="alertdialog"], [role="menu"]'
 
   /** New notes always land in the notes section, wherever they were started from. */
   async function newNote() {
@@ -335,7 +341,7 @@
 
       {#key ui.section}
         {#if ui.section !== 'notes'}
-          <div class="section section--scroll">
+          <div class="section section--scroll" use:keepScroll={ui.section}>
             {#if ui.section === 'home'}
               <Lazy
                 load={() => import('$components/sections/Home.svelte')}

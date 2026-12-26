@@ -211,6 +211,7 @@ test.describe('offline and PWA', () => {
 
     await openApp(page)
     await page.getByTestId('new-folder').click()
+    await page.keyboard.press('Enter')
     expect(requested.some((url) => /lucide-.*\.js$/.test(url))).toBe(false)
 
     const row = page.getByRole('tree').getByTestId('folder-row').first()

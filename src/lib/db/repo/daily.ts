@@ -76,7 +76,10 @@ const SCRATCHPAD_TITLE = 'Scratchpad'
  */
 export async function getScratchpad(): Promise<Note> {
   const existing = await db.notes.where('system').equals('scratchpad').first()
-  if (existing) return existing
+  if (existing) {
+    if (existing.deletedAt > 0) await restoreNote(existing.id)
+    return existing
+  }
   return createNote({ title: SCRATCHPAD_TITLE, folderId: ROOT, system: 'scratchpad' })
 }
 

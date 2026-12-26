@@ -19,7 +19,7 @@ export async function nudge(id: string, direction: -1 | 1): Promise<void> {
  * Everything you can do to a folder. The "…" button and a right-click on the
  * row open this same list, so neither can drift from the other.
  */
-export function folderMenuItems(id: string, options: { onrename?: () => void } = {}): MenuItem[] {
+export function folderMenuItems(id: string): MenuItem[] {
   const folder = notes.folders.find((f) => f.id === id)
   if (!folder) return []
   // A folder inside an encrypted one is protected by it, and locks with it.
@@ -42,9 +42,7 @@ export function folderMenuItems(id: string, options: { onrename?: () => void } =
       icon: 'folder-plus',
       run: () => void notes.newFolder(id),
     },
-    ...(options.onrename
-      ? [{ id: 'rename', label: t('sidebar.rename'), icon: 'pencil', run: options.onrename }]
-      : []),
+    { id: 'rename', label: t('sidebar.rename'), icon: 'pencil', run: () => notes.renameInTree(id) },
     {
       id: 'appearance',
       label: t('sidebar.appearance'),
@@ -136,13 +134,13 @@ export function tagMenuItems(tag: string): MenuItem[] {
       id: 'open',
       label: t('menu.showNotesTagged', { tag }),
       icon: 'hash',
-      run: () => notes.setScope({ kind: 'tag', tag }),
+      run: () => notes.browse({ kind: 'tag', tag }),
     },
     {
       id: 'search',
       label: t('menu.searchTag'),
       icon: 'search',
-      run: () => notes.setScope({ kind: 'search', query: `tag:${tag}` }),
+      run: () => notes.browse({ kind: 'search', query: `tag:${tag}` }),
     },
   ]
 }

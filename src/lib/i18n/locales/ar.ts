@@ -64,6 +64,7 @@ const ar: Messages = {
     encryptedFolder: 'مجلد مشفَّر',
     rename: 'إعادة تسمية',
     folders: 'المجلدات',
+    folderName: 'اسم المجلد',
   },
 
   list: {
@@ -89,6 +90,31 @@ const ar: Messages = {
     restoreSelected: 'استعادة الملاحظات المحددة',
     deleteSelectedForever: 'حذف الملاحظات المحددة نهائياً',
     noFolder: 'كل الملاحظات (بلا مجلد)',
+    viewOptions: 'الفرز والتصفية',
+    clearFilters: 'مسح عوامل التصفية',
+    removeFilter: 'إزالة عامل التصفية: {filter}',
+    noneMatchFilters: 'لا توجد ملاحظات تطابق عوامل التصفية هذه.',
+    sort: {
+      updated: 'آخر تعديل',
+      created: 'تاريخ الإنشاء',
+      title: 'العنوان',
+      newest: 'الأحدث أولاً',
+      oldest: 'الأقدم أولاً',
+      az: 'من الألف إلى الياء',
+      za: 'من الياء إلى الألف',
+    },
+    filter: {
+      pinned: 'المثبتة',
+      tasks: 'بها مهام غير منجزة',
+      images: 'بها صور',
+      since: 'تاريخ التعديل',
+    },
+    since: {
+      0: 'في أي وقت',
+      1: 'عُدّلت اليوم',
+      7: 'آخر 7 أيام',
+      30: 'آخر 30 يومًا',
+    },
   },
 
   note: {
@@ -125,6 +151,8 @@ const ar: Messages = {
       remove: 'إزالة الصورة',
       removed: 'أُزيلت الصورة.',
     },
+    focus: 'وضع التركيز',
+    exitFocus: 'الخروج من وضع التركيز',
   },
 
   board: {

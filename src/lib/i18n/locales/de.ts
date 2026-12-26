@@ -57,6 +57,7 @@ const de: Messages = {
     encryptedFolder: 'Verschlüsselter Ordner',
     rename: 'Umbenennen',
     folders: 'Ordner',
+    folderName: 'Ordnername',
   },
 
   list: {
@@ -82,6 +83,31 @@ const de: Messages = {
     restoreSelected: 'Ausgewählte Notizen wiederherstellen',
     deleteSelectedForever: 'Ausgewählte Notizen endgültig löschen',
     noFolder: 'Alle Notizen (ohne Ordner)',
+    viewOptions: 'Sortieren und filtern',
+    clearFilters: 'Filter entfernen',
+    removeFilter: 'Filter entfernen: {filter}',
+    noneMatchFilters: 'Keine Notiz passt zu diesen Filtern.',
+    sort: {
+      updated: 'Zuletzt geändert',
+      created: 'Erstellungsdatum',
+      title: 'Titel',
+      newest: 'Neueste zuerst',
+      oldest: 'Älteste zuerst',
+      az: 'A bis Z',
+      za: 'Z bis A',
+    },
+    filter: {
+      pinned: 'Angeheftet',
+      tasks: 'Mit offenen Aufgaben',
+      images: 'Mit Bildern',
+      since: 'Geändert',
+    },
+    since: {
+      0: 'Jederzeit',
+      1: 'Heute geändert',
+      7: 'Letzte 7 Tage',
+      30: 'Letzte 30 Tage',
+    },
   },
 
   note: {
@@ -118,6 +144,8 @@ const de: Messages = {
       remove: 'Bild entfernen',
       removed: 'Bild entfernt.',
     },
+    focus: 'Fokusmodus',
+    exitFocus: 'Fokusmodus beenden',
   },
 
   board: {

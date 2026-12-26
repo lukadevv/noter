@@ -4,7 +4,6 @@
   import FolderRow from './FolderRow.svelte'
   import NoteTreeRow from './NoteTreeRow.svelte'
   import { untrack } from 'svelte'
-  import { sortForList } from '$lib/db/repo/notes'
   import type { FolderNode } from '$lib/db/repo/folders'
   import type { Note } from '$lib/db/schema'
   import type { DropPosition } from '$lib/ui-types'
@@ -31,10 +30,28 @@
 
   let scope = $derived(notes.scope)
 
-  function selectFolder(id: string | null) {
+  /** How a folder was unfolded before the click that may turn out to start a double one. */
+  let beforeClick: { id: string; collapsed: boolean; notesOpen: boolean } | null = null
+
+  /**
+   * A click selects a folder and folds or unfolds it, like its twisty. On a
+   * phone it leads to the list of notes instead, which takes the whole screen.
+   */
+  function clickFolder(id: string, event: MouseEvent) {
     notes.setScope({ kind: 'folder', id })
-    if (id && showNotes) setNotesOpen(id, true)
-    if (ui.narrow) ui.showPane('list')
+    if (ui.narrow) {
+      ui.showPane('list')
+      return
+    }
+    if (event.detail > 1 && beforeClick?.id === id) {
+      // The second half of a double click, which renames: as if neither had folded it.
+      void notes.setCollapsed(id, beforeClick.collapsed)
+      setNotesOpen(id, beforeClick.notesOpen)
+      return
+    }
+    const folder = notes.folders.find((f) => f.id === id)
+    beforeClick = { id, collapsed: folder?.collapsed ?? false, notesOpen: notesOpen.has(id) }
+    toggleFolder(id)
   }
 
   // --- Notes in the tree ---------------------------------------------------
@@ -54,7 +71,7 @@
       if (list) list.push(note)
       else byFolder.set(note.folderId, [note])
     }
-    for (const [id, list] of byFolder) byFolder.set(id, sortForList(list))
+    for (const [id, list] of byFolder) byFolder.set(id, notes.sorted(list))
     return byFolder
   })
 
@@ -84,13 +101,8 @@
   function reveal(folderId: string) {
     if (folderId === ROOT) return
     setNotesOpen(folderId, true)
-    let parent = notes.folders.find((f) => f.id === folderId)?.parentId
-    while (parent) {
-      const folder = notes.folders.find((f) => f.id === parent)
-      if (!folder) break
-      if (folder.collapsed) void notes.toggleCollapsed(folder.id)
-      parent = folder.parentId
-    }
+    const parent = notes.folders.find((f) => f.id === folderId)?.parentId
+    if (parent) notes.unfoldTo(parent)
   }
 
   function setNotesOpen(id: string, open: boolean) {
@@ -293,7 +305,7 @@
       ondragover={onUnfileOver}
       ondragleave={clearUnfile}
       ondrop={onUnfileDrop}
-      onclick={() => selectFolder(null)}
+      onclick={() => notes.browse({ kind: 'folder', id: null })}
     >
       <Icon name="file-text" size={15} />
       <span class="truncate">{t('sidebar.allNotes')}</span>
@@ -303,7 +315,7 @@
       class="view"
       class:view--active={scope.kind === 'archive'}
       data-testid="view-archive"
-      onclick={() => notes.setScope({ kind: 'archive' })}
+      onclick={() => notes.browse({ kind: 'archive' })}
     >
       <Icon name="archive" size={15} />
       <span class="truncate">{t('sidebar.archive')}</span>
@@ -313,7 +325,7 @@
       class="view"
       class:view--active={scope.kind === 'trash'}
       data-testid="view-trash"
-      onclick={() => notes.setScope({ kind: 'trash' })}
+      onclick={() => notes.browse({ kind: 'trash' })}
     >
       <Icon name="trash" size={15} />
       <span class="truncate">{t('sidebar.trash')}</span>
@@ -350,9 +362,14 @@
             (hasNotes(node.id) && notesOpen.has(node.id))}
           foldable={node.children.length > 0 || hasNotes(node.id)}
           dropTarget={hover.id === node.id ? hover.position : null}
-          onselect={selectFolder}
+          renaming={notes.renamingFolder === node.id}
+          onselect={clickFolder}
           ontoggle={toggleFolder}
-          onrename={(id, name) => void notes.renameFolder(id, name)}
+          onrenamestart={(id) => (notes.renamingFolder = id)}
+          onrename={(id, name) => {
+            notes.renamingFolder = null
+            if (name) void notes.renameFolder(id, name)
+          }}
           ondropfolder={(a, b, p) => void handleFolderDrop(a, b, p)}
           ondropnote={(n, f) => void handleNoteDrop(n, f)}
           ondraghover={(id, position) => (hover = { id, position })}
@@ -386,10 +403,7 @@
           class="view"
           data-testid="smart-folder"
           class:view--active={scope.kind === 'smart' && scope.id === smart.id}
-          onclick={() => {
-            notes.setScope({ kind: 'smart', id: smart.id })
-            if (ui.narrow) ui.showPane('list')
-          }}
+          onclick={() => notes.browse({ kind: 'smart', id: smart.id })}
           use:contextmenu={() => smartFolderMenuItems(smart.id)}
         >
           <Icon name={smart.icon} size={15} />
@@ -421,10 +435,7 @@
             data-testid="tag-chip"
             use:contextmenu={() => tagMenuItems(tag)}
             class:tag--active={scope.kind === 'tag' && scope.tag === tag}
-            onclick={() => {
-              notes.setScope({ kind: 'tag', tag })
-              if (ui.narrow) ui.showPane('list')
-            }}
+            onclick={() => notes.browse({ kind: 'tag', tag })}
           >
             <span class="truncate">#{tag}</span>
             <span class="count">{count}</span>

@@ -27,6 +27,8 @@ class UiStore {
   /** Which pane is visible on narrow screens. Ignored on wide layouts. */
   pane = $state<Pane>('list')
   narrow = $state(false)
+  /** The open note has the whole width; the folders and the list are out of the way. */
+  focusMode = $state(false)
   toasts = $state<Toast[]>([])
   /**
    * What is being dragged. Browsers hide a drag's data until it is dropped, so

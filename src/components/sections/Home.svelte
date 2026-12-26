@@ -28,7 +28,7 @@
   import { streak, sumBetween, taskCounts, weekStart, weeklyTotals } from '$lib/stats/home'
   import { addDays, relativeTime } from '$lib/utils/dates'
   import { todayKey } from '$lib/db/repo/daily'
-  import { goTo, openNote, openSettings } from '$lib/nav'
+  import { goTo, openAllNotes, openNote, openSettings } from '$lib/nav'
   import { navigate } from '../../routes/router'
   import { press } from '$lib/ui/press'
   import { t } from '$lib/i18n/index.svelte'
@@ -103,7 +103,7 @@
       key: tag,
       label: `#${tag}`,
       value: count,
-      onclick: () => notes.setScope({ kind: 'tag', tag }),
+      onclick: () => notes.browse({ kind: 'tag', tag }),
     })),
   )
 
@@ -118,7 +118,7 @@
         key: f.id,
         label: f.name,
         value: direct.get(f.id) ?? 0,
-        onclick: () => notes.setScope({ kind: 'folder', id: f.id }),
+        onclick: () => notes.browse({ kind: 'folder', id: f.id }),
       }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 6)
@@ -328,7 +328,7 @@
               series={weeklyCreated}
               describe={(v) => t('home.topics.notes', { count: v })}
               index={i}
-              onclick={() => goTo('notes')}
+              onclick={openAllNotes}
             />
             {#if stats.wordsBefore > 0 || stats.wordsWeek > 0}
               {@const diff = stats.wordsWeek - stats.wordsBefore}
@@ -410,7 +410,7 @@
         {:else if widget === 'recent'}
           <Card title={t('home.recent')} icon="history" index={i}>
             {#snippet action()}
-              <button class="link" onclick={() => goTo('notes')}>{t('home.seeAll')}</button>
+              <button class="link" onclick={openAllNotes}>{t('home.seeAll')}</button>
             {/snippet}
             {#if recent.length === 0}
               <div class="nothing">

@@ -124,6 +124,9 @@ import ZapLc from '@lucide/svelte/icons/zap'
 import ArrowRightLc from '@lucide/svelte/icons/arrow-right'
 import ArrowLeftLc from '@lucide/svelte/icons/arrow-left'
 import CircleLc from '@lucide/svelte/icons/circle'
+import ArrowUpDownLc from '@lucide/svelte/icons/arrow-up-down'
+import MaximizeLc from '@lucide/svelte/icons/maximize-2'
+import MinimizeLc from '@lucide/svelte/icons/minimize-2'
 
 export type IconComponent = Component<{ size?: number | string; strokeWidth?: number; class?: string }>
 
@@ -133,6 +136,9 @@ export type IconComponent = Component<{ size?: number | string; strokeWidth?: nu
  * ~1500-icon catalogue arrives as a lazily fetched sprite with the icon picker.
  */
 export const ICONS: Record<string, IconComponent> = {
+  'arrow-up-down': ArrowUpDownLc,
+  'maximize-2': MaximizeLc,
+  'minimize-2': MinimizeLc,
   archive: Archive,
   bookmark: Bookmark,
   boxes: Boxes,

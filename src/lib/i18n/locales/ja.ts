@@ -58,6 +58,7 @@ const ja: Messages = {
     encryptedFolder: '暗号化されたフォルダ',
     rename: '名前を変更',
     folders: 'フォルダー',
+    folderName: 'フォルダー名',
   },
 
   list: {
@@ -83,6 +84,31 @@ const ja: Messages = {
     restoreSelected: '選択したノートを復元',
     deleteSelectedForever: '選択したノートを完全に削除',
     noFolder: 'すべてのノート（フォルダなし）',
+    viewOptions: '並べ替えと絞り込み',
+    clearFilters: '絞り込みを解除',
+    removeFilter: '絞り込みを外す：{filter}',
+    noneMatchFilters: 'この条件に合うノートはありません。',
+    sort: {
+      updated: '更新日',
+      created: '作成日',
+      title: 'タイトル',
+      newest: '新しい順',
+      oldest: '古い順',
+      az: 'A から Z',
+      za: 'Z から A',
+    },
+    filter: {
+      pinned: 'ピン留め',
+      tasks: '未完了のタスクあり',
+      images: '画像あり',
+      since: '更新時期',
+    },
+    since: {
+      0: 'すべての期間',
+      1: '今日更新',
+      7: '過去7日間',
+      30: '過去30日間',
+    },
   },
 
   note: {
@@ -119,6 +145,8 @@ const ja: Messages = {
       remove: '画像を削除',
       removed: '画像を削除しました。',
     },
+    focus: '集中モード',
+    exitFocus: '集中モードを終了',
   },
 
   board: {

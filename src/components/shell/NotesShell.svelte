@@ -5,6 +5,7 @@
   import Resizer from './Resizer.svelte'
   import { theme } from '$lib/stores/theme.svelte'
   import { ui } from '$lib/stores/ui.svelte'
+  import { notes } from '$lib/stores/notes.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
@@ -19,15 +20,28 @@
   let listDrag = $state<number | null>(null)
   let sidebarWidth = $derived(sidebarDrag ?? theme.settings.sidebarWidth)
   let listWidth = $derived(listDrag ?? theme.settings.listWidth)
-  let collapsed = $derived(theme.settings.sidebarCollapsed && !ui.narrow)
+  let focused = $derived(ui.focusMode && !ui.narrow)
+  let collapsed = $derived((theme.settings.sidebarCollapsed || focused) && !ui.narrow)
+
+  // Focus mode is about a note, so it ends with it. A note opened just now takes
+  // a moment to arrive from the database, which is not the same as having none.
+  $effect(() => {
+    if (!ui.focusMode || notes.loading || notes.activeNote) return
+    const wait = notes.selectedNoteId === null ? 0 : 600
+    const timer = setTimeout(() => (ui.focusMode = false), wait)
+    return () => clearTimeout(timer)
+  })
 </script>
 
 <div
   class="shell"
   class:shell--narrow={ui.narrow}
   class:shell--collapsed={collapsed}
+  class:shell--focused={focused}
   data-pane={ui.pane}
-  style="--sidebar-w: {collapsed ? 0 : sidebarWidth}px; --list-w: {listWidth}px"
+  style="--sidebar-w: {collapsed ? 0 : sidebarWidth}px; --list-w: {focused
+    ? 0
+    : listWidth}px; --sidebar-open: {sidebarWidth}px; --list-open: {listWidth}px"
 >
   <div class="pane pane--folders" inert={collapsed}>
     <Sidebar {onopenpalette} />
@@ -45,9 +59,9 @@
       />
     {/if}
   </div>
-  <div class="pane pane--list">
+  <div class="pane pane--list" inert={focused}>
     <NoteList />
-    {#if !ui.narrow}
+    {#if !ui.narrow && !focused}
       <Resizer
         value={listWidth}
         min={240}
@@ -81,8 +95,19 @@
     min-height: 0;
   }
 
-  .shell--collapsed .pane--folders {
+  .shell--collapsed .pane--folders,
+  .shell--focused .pane--list {
     overflow: hidden;
+  }
+
+  /* A hidden column keeps its width behind the edge, so nothing in it wraps
+     differently and it comes back scrolled where it was. */
+  .shell:not(.shell--narrow) .pane--folders :global(.sidebar) {
+    width: var(--sidebar-open);
+  }
+
+  .shell:not(.shell--narrow) .pane--list :global(.list) {
+    width: var(--list-open);
   }
 
   /* Narrow layout: one pane at a time, driven by ui.pane. */

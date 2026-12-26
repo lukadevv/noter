@@ -40,6 +40,7 @@ test.describe('folder encryption', () => {
     await folderMenu(page, parent, 'New subfolder')
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await expect(rows).toHaveCount(2)
+    await page.keyboard.press('Enter')
     await rows.nth(1).getByTestId('folder-label').click()
     await createNoteWith(page, 'Nested secret\nCHILD-CANARY lives in the subfolder.')
 
@@ -65,6 +66,7 @@ test.describe('folder encryption', () => {
     await folderMenu(page, parent, 'New subfolder')
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await expect(rows).toHaveCount(2)
+    await page.keyboard.press('Enter')
     await rows.nth(1).getByTestId('folder-label').click()
     await createNoteWith(page, 'Nested secret\nsome text')
     await encryptFolder(page, parent)
@@ -121,6 +123,7 @@ test.describe('folder encryption', () => {
     await folderMenu(page, parent, 'New subfolder')
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await expect(rows).toHaveCount(2)
+    await page.keyboard.press('Enter')
     await rows.nth(1).getByTestId('folder-label').click()
     // The list shows "Locked note" for it, so there is no title to wait for.
     await createNote(page)

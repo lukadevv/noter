@@ -9,6 +9,7 @@
     KIND_ICONS,
     type OpenSecret,
     type SecretKind,
+    type VaultView,
   } from '$lib/secrets/store.svelte'
   import { menu } from '$lib/stores/menu.svelte'
   import { ui } from '$lib/stores/ui.svelte'
@@ -18,13 +19,11 @@
 
   secrets.start()
 
-  let query = $state('')
-  let filter = $state<SecretKind | 'all' | 'favorites'>('all')
-  let selectedId = $state<string | null>(null)
   let editing = $state<OpenSecret | null | 'new'>(null)
   let revealed = $state<Record<string, boolean>>({})
 
   let visible = $derived.by(() => {
+    const { query, filter } = secrets.view
     const needle = query.trim().toLowerCase()
     return secrets.items
       .filter((item) => {
@@ -41,16 +40,16 @@
       .sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.order - b.order)
   })
 
-  let selected = $derived(secrets.items.find((i) => i.id === selectedId) ?? null)
+  let selected = $derived(secrets.items.find((i) => i.id === secrets.view.selectedId) ?? null)
 
   // On a narrow screen the list and the entry take turns; on a wide one the
   // first entry is shown so the right half is never empty.
   $effect(() => {
-    if (!ui.narrow && !selected && visible.length > 0) selectedId = visible[0]!.id
+    if (!ui.narrow && !selected && visible.length > 0) secrets.view.selectedId = visible[0]!.id
   })
 
   function select(id: string) {
-    selectedId = id
+    secrets.view.selectedId = id
     revealed = {}
     secrets.touch()
   }
@@ -104,18 +103,14 @@
         danger: true,
         separatorBefore: true,
         run: () => {
-          if (selectedId === item.id) selectedId = null
+          if (secrets.view.selectedId === item.id) secrets.view.selectedId = null
           void secrets.remove(item.id)
         },
       },
     ]
   }
 
-  const FILTERS: (SecretKind | 'all' | 'favorites')[] = [
-    'all',
-    'favorites',
-    ...(Object.keys(KIND_FIELDS) as SecretKind[]),
-  ]
+  const FILTERS: VaultView['filter'][] = ['all', 'favorites', ...(Object.keys(KIND_FIELDS) as SecretKind[])]
 </script>
 
 <svelte:window onpointerdown={() => secrets.touch()} onkeydown={() => secrets.touch()} />
@@ -157,7 +152,7 @@
               type="search"
               placeholder={t('vault.search')}
               aria-label={t('vault.search')}
-              bind:value={query}
+              bind:value={secrets.view.query}
             />
           </div>
           <div class="filters" role="tablist" aria-label={t('vault.kind')}>
@@ -165,8 +160,8 @@
               <button
                 role="tab"
                 class="chip"
-                aria-selected={filter === option}
-                onclick={() => (filter = option)}
+                aria-selected={secrets.view.filter === option}
+                onclick={() => (secrets.view.filter = option)}
               >
                 {t(
                   option === 'all'
@@ -184,7 +179,7 @@
               <li>
                 <button
                   class="item"
-                  class:item--active={item.id === selectedId}
+                  class:item--active={item.id === secrets.view.selectedId}
                   data-testid="secret-item"
                   onclick={() => select(item.id)}
                   use:contextmenu={() => items(item)}
@@ -212,7 +207,7 @@
                     <button
                       class="btn btn--ghost btn--icon"
                       aria-label={t('common.back')}
-                      onclick={() => (selectedId = null)}
+                      onclick={() => (secrets.view.selectedId = null)}
                     >
                       <Icon name="chevron-left" size={16} />
                     </button>

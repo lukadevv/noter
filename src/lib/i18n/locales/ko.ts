@@ -58,6 +58,7 @@ const ko: Messages = {
     encryptedFolder: '암호화된 폴더',
     rename: '이름 바꾸기',
     folders: '폴더',
+    folderName: '폴더 이름',
   },
 
   list: {
@@ -83,6 +84,31 @@ const ko: Messages = {
     restoreSelected: '선택한 노트 복원',
     deleteSelectedForever: '선택한 노트 영구 삭제',
     noFolder: '모든 노트 (폴더 없음)',
+    viewOptions: '정렬 및 필터',
+    clearFilters: '필터 지우기',
+    removeFilter: '필터 제거: {filter}',
+    noneMatchFilters: '이 필터에 맞는 노트가 없습니다.',
+    sort: {
+      updated: '수정한 날짜',
+      created: '만든 날짜',
+      title: '제목',
+      newest: '최신순',
+      oldest: '오래된순',
+      az: 'A부터 Z까지',
+      za: 'Z부터 A까지',
+    },
+    filter: {
+      pinned: '고정됨',
+      tasks: '남은 할 일 있음',
+      images: '이미지 있음',
+      since: '수정 시기',
+    },
+    since: {
+      0: '전체 기간',
+      1: '오늘 수정됨',
+      7: '최근 7일',
+      30: '최근 30일',
+    },
   },
 
   note: {
@@ -119,6 +145,8 @@ const ko: Messages = {
       remove: '이미지 제거',
       removed: '이미지를 제거했습니다.',
     },
+    focus: '집중 모드',
+    exitFocus: '집중 모드 종료',
   },
 
   board: {

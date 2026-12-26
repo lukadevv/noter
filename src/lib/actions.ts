@@ -133,25 +133,37 @@ export function buildActions(open: { settings: () => void; daily: () => void }):
       },
     },
     {
+      id: 'note.focus',
+      label: t(ui.focusMode ? 'note.exitFocus' : 'note.focus'),
+      hint: 'Mod+Shift+F',
+      icon: ui.focusMode ? 'minimize-2' : 'maximize-2',
+      group: 'View',
+      available: () => !ui.narrow && current() !== null,
+      run: () => {
+        ui.section = 'notes'
+        ui.focusMode = !ui.focusMode
+      },
+    },
+    {
       id: 'go.all',
       label: t('actions.goAll'),
       icon: 'file-text',
       group: 'Go',
-      run: () => notes.setScope({ kind: 'folder', id: null }),
+      run: () => notes.browse({ kind: 'folder', id: null }),
     },
     {
       id: 'go.archive',
       label: t('actions.goArchive'),
       icon: 'archive',
       group: 'Go',
-      run: () => notes.setScope({ kind: 'archive' }),
+      run: () => notes.browse({ kind: 'archive' }),
     },
     {
       id: 'go.trash',
       label: t('actions.goTrash'),
       icon: 'trash',
       group: 'Go',
-      run: () => notes.setScope({ kind: 'trash' }),
+      run: () => notes.browse({ kind: 'trash' }),
     },
     {
       id: 'trash.empty',

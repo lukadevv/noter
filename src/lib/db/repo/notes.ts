@@ -86,18 +86,23 @@ export async function toggleNotePin(id: string): Promise<void> {
   })
 }
 
+/** The notes the app keeps for itself, such as the scratchpad. They appear in no list. */
+export async function listSystem(): Promise<Note[]> {
+  return db.notes.where('system').above('').toArray()
+}
+
 /**
  * Live notes in a folder. Trashed and archived notes are excluded here; the
  * dedicated trash and archive views query them explicitly.
  */
 export async function listByFolder(folderId: string): Promise<Note[]> {
   const notes = await db.notes.where('[folderId+deletedAt]').equals([folderId, 0]).toArray()
-  return sortForList(notes.filter((n) => n.archivedAt === 0 && n.system === null))
+  return notes.filter((n) => n.archivedAt === 0 && n.system === null)
 }
 
 export async function listAll(): Promise<Note[]> {
   const notes = await db.notes.where('deletedAt').equals(0).toArray()
-  return sortForList(notes.filter((n) => n.archivedAt === 0 && n.system === null))
+  return notes.filter((n) => n.archivedAt === 0 && n.system === null)
 }
 
 export async function listTrashed(): Promise<Note[]> {
@@ -107,17 +112,6 @@ export async function listTrashed(): Promise<Note[]> {
 export async function listArchived(): Promise<Note[]> {
   const notes = await db.notes.where('archivedAt').above(0).toArray()
   return notes.filter((n) => n.deletedAt === 0).sort((a, b) => b.archivedAt - a.archivedAt)
-}
-
-/** Pinned first, then the caller's manual order, then most recently updated. */
-export function sortForList(notes: Note[]): Note[] {
-  return [...notes].sort((a, b) => {
-    const aPin = a.pinned || a.pinnedInFolder
-    const bPin = b.pinned || b.pinnedInFolder
-    if (aPin !== bPin) return bPin - aPin
-    if (a.order !== b.order) return a.order - b.order
-    return b.updatedAt - a.updatedAt
-  })
 }
 
 /**
@@ -247,7 +241,12 @@ export function textTitle(note: Pick<Note, 'title' | 'body'>): string {
 export function derivedTitle(note: Pick<Note, 'title' | 'body'>): string {
   const title = textTitle(note)
   if (title) return title
-  return t(note.body.search(IMAGES) >= 0 ? 'common.imageNote' : 'common.untitled')
+  return t(hasImages(note) ? 'common.imageNote' : 'common.untitled')
+}
+
+/** Whether a note shows any picture, stored or linked from the web. */
+export function hasImages(note: Pick<Note, 'body'>): boolean {
+  return note.body.search(IMAGES) >= 0
 }
 
 /** Plain-text preview for note lists, with markdown noise stripped out. */

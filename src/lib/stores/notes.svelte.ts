@@ -4,10 +4,10 @@
  * changing behaviour.
  */
 /* eslint-disable svelte/prefer-svelte-reactivity */
+import { untrack } from 'svelte'
 import { liveQuery, type Subscription } from 'dexie'
 import { ROOT, type Folder, type Note, type SmartFolder } from '$lib/db/schema'
 import { buildTree, flattenTree, type FolderNode } from '$lib/db/repo/folders'
-import { sortForList } from '$lib/db/repo/notes'
 import * as notesRepo from '$lib/db/repo/notes'
 import * as foldersRepo from '$lib/db/repo/folders'
 import { debounce } from '$lib/utils/debounce'
@@ -29,7 +29,16 @@ import {
 import { hidden, isPending } from '$lib/crypto/lock-root'
 import { buildContext, matches } from '$lib/search/evaluate'
 import { parseQuery, textTerms } from '$lib/search/query'
+import {
+  filterNotes,
+  filtersForNewNote,
+  NO_FILTERS,
+  sortNotes,
+  type NoteFilters,
+} from '$lib/notes/list-view'
+import { theme } from '$lib/stores/theme.svelte'
 import { ui } from '$lib/stores/ui.svelte'
+import { i18n, t } from '$lib/i18n/index.svelte'
 import { uiSound } from '$lib/audio/ui-sounds'
 
 export type ListScope =
@@ -39,6 +48,11 @@ export type ListScope =
   | { kind: 'tag'; tag: string }
   | { kind: 'smart'; id: string }
   | { kind: 'search'; query: string }
+
+function sameScope(a: ListScope, b: ListScope): boolean {
+  // Every scope is a flat record of one or two strings.
+  return JSON.stringify(a) === JSON.stringify(b)
+}
 
 /**
  * Holds the whole live note set in memory.
@@ -64,7 +78,10 @@ class NotesStore {
   notes = $state<Note[]>([])
   trashed = $state<Note[]>([])
   archived = $state<Note[]>([])
+  /** The scratchpad: open like any note, but in no list. */
+  system = $state<Note[]>([])
   loading = $state(true)
+  #foldersLoaded = $state(false)
 
   /** The notes as stored. Read through `notes`, `trashed` and `archived`, which hide what is not yet sealed. */
   #stored = $state.raw<{ live: Note[]; trashed: Note[]; archived: Note[] } | null>(null)
@@ -72,6 +89,10 @@ class NotesStore {
 
   scope = $state<ListScope>({ kind: 'folder', id: null })
   selectedNoteId = $state<string | null>(null)
+  /** What narrows the list down, on top of its scope. Lasts until the app closes. */
+  filters = $state<NoteFilters>({ ...NO_FILTERS })
+  /** The folder whose name is being typed in the tree. */
+  renamingFolder = $state<string | null>(null)
   /** Ids checked for a bulk action. Empty means "no multi-selection active". */
   marked = $state<string[]>([])
 
@@ -130,20 +151,51 @@ class NotesStore {
 
   templates: Note[] = $derived(this.notes.filter((n) => n.template === 1))
 
-  /** The notes shown in the middle pane for the current scope. */
-  listNotes: Note[] = $derived.by(() => {
+  /** Notes in the order chosen for lists. The folder tree uses it too. */
+  sorted(list: Note[]): Note[] {
+    return sortNotes(list, theme.settings.noteSort, i18n.locale)
+  }
+
+  /** The notes of the current scope, before the list's filters. */
+  scopeNotes: Note[] = $derived.by(() => {
     const scope = this.scope
+    // The trash keeps its own order: what was thrown away last comes first.
     if (scope.kind === 'trash') return this.trashed
-    if (scope.kind === 'archive') return this.archived
-    if (scope.kind === 'tag') return sortForList(this.notes.filter((n) => n.tags.includes(scope.tag)))
+    if (scope.kind === 'archive') return this.sorted(this.archived)
+    if (scope.kind === 'tag') return this.sorted(this.notes.filter((n) => n.tags.includes(scope.tag)))
     if (scope.kind === 'smart') {
       const smart = this.smartFolders.find((f) => f.id === scope.id)
       return smart ? this.runQuery(smart.query) : []
     }
     if (scope.kind === 'search') return this.runQuery(scope.query)
-    if (scope.id === null) return sortForList(this.notes)
-    return sortForList(this.notes.filter((n) => n.folderId === scope.id))
+    if (scope.id === null) return this.sorted(this.notes)
+    return this.sorted(this.notes.filter((n) => n.folderId === scope.id))
   })
+
+  /** The notes shown in the middle pane. */
+  listNotes: Note[] = $derived(
+    this.scope.kind === 'trash' ? this.scopeNotes : filterNotes(this.scopeNotes, this.filters),
+  )
+
+  /** The list is a search with words in it, which orders its results by relevance. */
+  ranked: boolean = $derived.by(() => {
+    const scope = this.scope
+    const query =
+      scope.kind === 'search'
+        ? scope.query
+        : scope.kind === 'smart'
+          ? this.smartFolders.find((f) => f.id === scope.id)?.query
+          : undefined
+    const node = query ? parseQuery(query).node : null
+    return node ? textTerms(node).length > 0 : false
+  })
+
+  setFilters(patch: Partial<NoteFilters>): void {
+    this.filters = { ...this.filters, ...patch }
+    // A note that is no longer in sight must not be caught by a bulk action.
+    const shown = new Set(this.listNotes.map((n) => n.id))
+    this.marked = this.marked.filter((id) => shown.has(id))
+  }
 
   /**
    * Runs a query string over the note set.
@@ -154,7 +206,7 @@ class NotesStore {
    */
   runQuery(query: string): Note[] {
     const { node } = parseQuery(query)
-    if (!node) return sortForList(this.notes)
+    if (!node) return this.sorted(this.notes)
 
     const context = buildContext(this.folders)
     // A trashed-note query has to look in the trash, not in the live set.
@@ -168,7 +220,7 @@ class NotesStore {
 
     const filtered = pool.filter((note) => matches(note, node, context))
     const terms = textTerms(node)
-    if (terms.length === 0) return sortForList(filtered)
+    if (terms.length === 0) return this.sorted(filtered)
 
     const scores = searchIndex.scores(terms)
     return [...filtered].sort(
@@ -179,8 +231,9 @@ class NotesStore {
   activeNote: Note | null = $derived(
     this.selectedNoteId === null
       ? null
-      : ([...this.notes, ...this.trashed, ...this.archived].find((n) => n.id === this.selectedNoteId) ??
-          null),
+      : ([...this.notes, ...this.trashed, ...this.archived, ...this.system].find(
+          (n) => n.id === this.selectedNoteId,
+        ) ?? null),
   )
 
   activeFolder: Folder | null = $derived.by(() => {
@@ -194,7 +247,11 @@ class NotesStore {
     this.#subs.push(
       liveQuery(() => foldersRepo.allFolders()).subscribe((folders) => {
         this.folders = folders
+        this.#foldersLoaded = true
         keyring.sync(folders)
+      }),
+      liveQuery(() => notesRepo.listSystem()).subscribe((system) => {
+        this.system = system
       }),
       liveQuery(() => smartRepo.allSmartFolders()).subscribe((smart) => {
         this.smartFolders = smart
@@ -219,6 +276,14 @@ class NotesStore {
     // as soon as its folder is unlocked. Both follow the notes, the folders and
     // which folders are unlocked, so the effect reads all three.
     const stopView = $effect.root(() => {
+      // A folder deleted from under the list - along with its parent, in another
+      // window, or since the address was bookmarked - gives way to every note.
+      $effect(() => {
+        const scope = this.scope
+        if (!this.#foldersLoaded || scope.kind !== 'folder' || !scope.id) return
+        if (!this.folders.some((f) => f.id === scope.id)) this.#show({ kind: 'folder', id: null })
+      })
+
       $effect(() => {
         const stored = this.#stored
         if (!stored) return
@@ -266,6 +331,24 @@ class NotesStore {
 
   setScope(scope: ListScope): void {
     ui.section = 'notes'
+    // Coming back to the list that is already there leaves it as it was.
+    if (
+      !sameScope(
+        untrack(() => this.scope),
+        scope,
+      )
+    )
+      this.#show(scope)
+  }
+
+  /** Shows a list because it was asked for by name, bringing it on screen if it is hidden. */
+  browse(scope: ListScope): void {
+    this.setScope(scope)
+    ui.focusMode = false
+    if (ui.narrow) ui.showPane('list')
+  }
+
+  #show(scope: ListScope): void {
     this.scope = scope
     // A selection made in one folder means nothing in the next one.
     this.marked = []
@@ -352,6 +435,7 @@ class NotesStore {
     uiSound.play('create')
     const folderId = this.scope.kind === 'folder' ? (this.scope.id ?? ROOT) : ROOT
     const note = await this.create({ folderId })
+    this.filters = filtersForNewNote(this.filters)
     this.select(note.id)
     return note
   }
@@ -444,7 +528,7 @@ class NotesStore {
   }, 400)
 
   editBody(id: string, body: string, title: string): void {
-    const note = this.notes.find((n) => n.id === id)
+    const note = this.notes.find((n) => n.id === id) ?? this.system.find((n) => n.id === id)
     // A note still in the clear inside an unlocked encrypted folder is written
     // back sealed too, never as plaintext.
     const encrypted = note?.encrypted === 1 || (note ? keyring.isProtected(note.folderId) : false)
@@ -681,27 +765,58 @@ class NotesStore {
     }
   }
 
+  /** Creates a folder and leaves its name ready to be typed, wherever it was asked for. */
   async newFolder(parentId: string = ROOT): Promise<Folder> {
     uiSound.play('create')
-    return foldersRepo.createFolder({ name: 'New folder', parentId })
+    const folder = await foldersRepo.createFolder({ name: t('sidebar.defaultFolderName'), parentId })
+    this.renameInTree(folder.id, parentId)
+    return folder
+  }
+
+  /** Opens a folder's name for editing in the tree, making sure the tree is on screen. */
+  renameInTree(id: string, parentId = this.folders.find((f) => f.id === id)?.parentId ?? ROOT): void {
+    ui.section = 'notes'
+    ui.focusMode = false
+    if (ui.narrow) ui.showPane('folders')
+    else if (theme.settings.sidebarCollapsed) theme.update({ sidebarCollapsed: false })
+    this.unfoldTo(parentId)
+    this.renamingFolder = id
+  }
+
+  /** Opens a folder and everything above it. */
+  unfoldTo(id: string): void {
+    for (let folder = this.#folder(id); folder; folder = this.#folder(folder.parentId)) {
+      if (folder.collapsed) void this.setCollapsed(folder.id, false)
+    }
+  }
+
+  #folder(id: string): Folder | undefined {
+    return this.folders.find((f) => f.id === id)
   }
 
   async renameFolder(id: string, name: string): Promise<void> {
-    await foldersRepo.updateFolder(id, { name: name.trim() || 'Untitled folder' })
+    await foldersRepo.updateFolder(id, { name: name.trim() || t('sidebar.defaultFolderName') })
+  }
+
+  /**
+   * Shown at once and written behind it, so two quick clicks see each other's
+   * effect instead of both reading the state from before the first.
+   */
+  async setCollapsed(id: string, collapsed: boolean): Promise<void> {
+    if (this.#folder(id)?.collapsed === collapsed) return
+    this.folders = this.folders.map((f) => (f.id === id ? { ...f, collapsed } : f))
+    await foldersRepo.updateFolder(id, { collapsed })
   }
 
   async toggleCollapsed(id: string): Promise<void> {
-    const folder = this.folders.find((f) => f.id === id)
-    if (!folder) return
-    await foldersRepo.updateFolder(id, { collapsed: !folder.collapsed })
+    const folder = this.#folder(id)
+    if (folder) await this.setCollapsed(id, !folder.collapsed)
   }
 
   async deleteFolder(id: string): Promise<void> {
     uiSound.play('delete')
     await foldersRepo.deleteFolder(id)
-    if (this.scope.kind === 'folder' && this.scope.id === id) {
-      this.scope = { kind: 'folder', id: null }
-    }
+    if (this.scope.kind === 'folder' && this.scope.id === id) this.#show({ kind: 'folder', id: null })
   }
 }
 
