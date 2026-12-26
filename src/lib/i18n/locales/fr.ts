@@ -736,6 +736,7 @@ const fr: Messages = {
       'Les entrées de coffre de cette sauvegarde appartiennent à un autre coffre et n’ont pas été importées.',
     noteUnfiled: 'Note sortie de son dossier.',
     folderMoved: 'Dossier déplacé.',
+    notSaved: 'Impossible d’enregistrer. Vérifiez l’espace libre sur l’appareil.',
   },
 
   menu: {

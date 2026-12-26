@@ -1,4 +1,5 @@
 import { en } from './locales/en'
+import { setDateLocale } from './date-locale'
 import {
   LOCALE_INFO,
   isLocale,
@@ -76,6 +77,7 @@ class I18n {
     const stored = readStored()
     const detected = stored ?? matchLocale(navigator.languages ?? [navigator.language]) ?? 'en'
     this.locale = detected
+    setDateLocale(detected)
     applyDocument(detected)
     if (detected !== 'en') void this.#load(detected)
   }
@@ -83,6 +85,7 @@ class I18n {
   async setLocale(locale: Locale): Promise<void> {
     await this.#load(locale)
     this.locale = locale
+    setDateLocale(locale)
     applyDocument(locale)
     try {
       localStorage.setItem(STORAGE_KEY, locale)

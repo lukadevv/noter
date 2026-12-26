@@ -283,7 +283,7 @@
     </header>
 
     {#if current.daily}
-      <nav class="daily" aria-label="Daily note navigation">
+      <nav class="daily" aria-label={t('settings.sections.daily')}>
         <button
           class="btn btn--ghost btn--icon"
           aria-label={t('note.previousDay')}

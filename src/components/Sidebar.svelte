@@ -397,7 +397,7 @@
 
   {#if notes.smartFolders.length > 0 || scope.kind === 'search'}
     <hr class="divider" />
-    <nav class="views" aria-label="Saved searches">
+    <nav class="views" aria-label={t('list.savedSearch')}>
       {#each notes.smartFolders as smart (smart.id)}
         <button
           class="view"
@@ -428,7 +428,7 @@
       <span class="count">{notes.tagCounts.size}</span>
     </button>
     {#if tagsOpen}
-      <nav class="tags" aria-label="Tags">
+      <nav class="tags" aria-label={t('sidebar.tags')}>
         {#each [...notes.tagCounts].slice(0, 30) as [tag, count] (tag)}
           <button
             class="tag"

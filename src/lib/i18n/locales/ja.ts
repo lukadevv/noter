@@ -712,6 +712,7 @@ const ja: Messages = {
     secretsSkipped: 'このバックアップの金庫項目は別の金庫のもののため、インポートされませんでした。',
     noteUnfiled: 'ノートをフォルダーから出しました。',
     folderMoved: 'フォルダーを移動しました。',
+    notSaved: '保存できませんでした。端末の空き容量を確認してください。',
   },
 
   menu: {

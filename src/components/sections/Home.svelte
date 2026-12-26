@@ -31,6 +31,7 @@
   import { goTo, openAllNotes, openNote, openSettings } from '$lib/nav'
   import { navigate } from '../../routes/router'
   import { press } from '$lib/ui/press'
+  import { dateLocale } from '$lib/i18n/date-locale'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
@@ -217,13 +218,13 @@
     return t('home.greeting.evening')
   })
 
-  const dateLine = new Date().toLocaleDateString(undefined, {
+  const dateLine = new Date().toLocaleDateString(dateLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   })
 
-  const compact = new Intl.NumberFormat(undefined, { notation: 'compact' })
+  const compact = new Intl.NumberFormat(dateLocale(), { notation: 'compact' })
 
   function open(note: Note) {
     openNote(note.id)

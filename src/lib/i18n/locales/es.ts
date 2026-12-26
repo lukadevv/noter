@@ -730,6 +730,7 @@ const es: Messages = {
     secretsSkipped: 'Las entradas de bóveda de esta copia pertenecen a otra bóveda y no se importaron.',
     noteUnfiled: 'La nota quedó sin carpeta.',
     folderMoved: 'Carpeta movida.',
+    notSaved: 'No se pudo guardar. Fijate si queda espacio libre en el dispositivo.',
   },
 
   menu: {

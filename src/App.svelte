@@ -325,6 +325,10 @@
     if (event.reason instanceof FolderLockedError) {
       event.preventDefault()
       ui.toast(t('toast.folderLocked'), 'warn')
+    } else if (/QuotaExceeded|DataClone/.test(`${event.reason?.name} ${event.reason?.inner?.name}`)) {
+      // The database turned a write down. What is on screen is not stored, and
+      // nobody would find out until it was gone.
+      ui.toast(t('toast.notSaved'), 'warn')
     }
   }}
 />

@@ -707,6 +707,7 @@ const ko: Messages = {
     secretsSkipped: '이 백업의 보관함 항목은 다른 보관함의 것이라 가져오지 않았습니다.',
     noteUnfiled: '노트를 폴더에서 꺼냈습니다.',
     folderMoved: '폴더를 옮겼습니다.',
+    notSaved: '저장하지 못했습니다. 기기의 남은 공간을 확인하세요.',
   },
 
   menu: {

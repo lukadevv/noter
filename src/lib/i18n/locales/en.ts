@@ -717,6 +717,7 @@ export const en = {
     secretsSkipped: 'Vault entries in this backup belong to another vault and were not imported.',
     noteUnfiled: 'Note taken out of its folder.',
     folderMoved: 'Folder moved.',
+    notSaved: 'This could not be saved. Check the free space on your device.',
   },
 
   menu: {

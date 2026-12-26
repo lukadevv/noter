@@ -3,6 +3,7 @@
   import Icon from '../Icon.svelte'
   import { monthGrid } from '$lib/stats/home'
   import { parseDayKey } from '$lib/utils/dates'
+  import { dateLocale } from '$lib/i18n/date-locale'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
@@ -20,14 +21,14 @@
 
   let cells = $derived(monthGrid(year, month))
   let title = $derived(
-    new Date(year, month, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+    new Date(year, month, 1).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' }),
   )
 
   // Monday-first narrow weekday names, in the user's language.
   const weekdays = Array.from({ length: 7 }, (_, i) =>
-    new Date(2026, 8, 28 + i).toLocaleDateString(undefined, { weekday: 'narrow' }),
+    new Date(2026, 8, 28 + i).toLocaleDateString(dateLocale(), { weekday: 'narrow' }),
   )
-  const fullDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  const fullDate = new Intl.DateTimeFormat(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
 
   function shift(delta: number) {
     const next = new Date(year, month + delta, 1)

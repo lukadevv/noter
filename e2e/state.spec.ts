@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
   createFolder,
+  createNote,
   createNoteWith,
   editorText,
   folderMenu,
@@ -293,4 +294,16 @@ test.describe('focus mode', () => {
     await page.keyboard.press('Enter')
     await expectFocused(page, false)
   })
+})
+
+test('says so when something cannot be saved', async ({ page }) => {
+  await openApp(page)
+  await createNote(page)
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('The disk is full', 'QuotaExceededError')
+    }
+  })
+  await page.keyboard.insertText('no room for this')
+  await expect(page.getByTestId('toast')).toContainText('could not be saved')
 })

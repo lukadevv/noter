@@ -107,6 +107,28 @@ test.describe('timers', () => {
     await expect(page.getByTestId('stopwatch-time')).toHaveText('00:15')
   })
 
+  test('keeps the stopwatch as it was after closing the app', async ({ page }) => {
+    await page.goto('/#/timers/stopwatch')
+    const time = page.getByTestId('stopwatch-time')
+    const toggle = page.getByTestId('stopwatch-toggle')
+    const reopen = async () => {
+      await page.waitForTimeout(200)
+      await page.reload()
+      await page.waitForSelector(APP_READY)
+    }
+    await toggle.click()
+    await page.waitForTimeout(1000)
+    await reopen()
+    await expect(time).toHaveText(/^00:0[1-9]/)
+
+    await toggle.click()
+    const paused = await time.innerText()
+    await reopen()
+    await expect(time).toHaveText(paused)
+    await page.waitForTimeout(300)
+    await expect(time).toHaveText(paused)
+  })
+
   test('deletes a lap pressed by accident', async ({ page }) => {
     await page.goto('/#/timers/stopwatch')
     await freeze(page)

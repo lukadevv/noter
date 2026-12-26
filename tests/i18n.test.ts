@@ -193,3 +193,25 @@ describe('catalogues', () => {
     })
   }
 })
+
+describe('keys used in the code', () => {
+  const sources = import.meta.glob(['/src/**/*.svelte', '/src/**/*.ts', '!/src/lib/i18n/**'], {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }) as Record<string, string>
+
+  // A misspelled key type-checks and shows up on screen as "list.savedSerch".
+  it('all exist', () => {
+    const missing = Object.entries(sources).flatMap(([file, source]) =>
+      [...source.matchAll(/\bt\(\s*'([\w.]+)'/g)]
+        .map((match) => match[1]!)
+        .filter(
+          (key) => key.split('.').reduce<unknown>((at, part) => (at as never)?.[part], en) === undefined,
+        )
+        .map((key) => `${file}: ${key}`),
+    )
+    expect(Object.keys(sources).length).toBeGreaterThan(100)
+    expect(missing).toEqual([])
+  })
+})

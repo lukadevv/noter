@@ -179,7 +179,7 @@
       const result = await runBackup(backup?.encrypt ? vaultPassphrase || undefined : undefined)
       backup = await loadBackupState()
       ui.toast(
-        result.ok ? `Wrote ${result.files.join(' and ')}.` : (result.error ?? t('toast.backupFailed')),
+        result.ok ? t('toast.backupWritten') : (result.error ?? t('toast.backupFailed')),
         result.ok ? 'ok' : 'danger',
       )
     } finally {
@@ -187,12 +187,7 @@
     }
   }
 
-  const FREQUENCIES: { id: BackupFrequency; label: string }[] = [
-    { id: 'off', label: 'Off' },
-    { id: 'manual', label: 'Manual' },
-    { id: 'daily', label: 'Daily' },
-    { id: 'weekly', label: 'Weekly' },
-  ]
+  const FREQUENCIES: BackupFrequency[] = ['off', 'manual', 'daily', 'weekly']
 </script>
 
 <section>
@@ -261,7 +256,7 @@
         <PasswordInput
           autocomplete="current-password"
           placeholder={t('settings.backup.backupPassphrase')}
-          aria-label="Backup passphrase"
+          aria-label={t('settings.backup.backupPassphrase')}
           bind:value={importPassphrase}
         />
       {/if}
@@ -330,13 +325,13 @@
       <div class="field spaced">
         <span class="label">{t('settings.auto.frequency')}</span>
         <div class="segmented">
-          {#each FREQUENCIES as option (option.id)}
+          {#each FREQUENCIES as id (id)}
             <button
               class="segment"
-              class:segment--active={backup.frequency === option.id}
-              onclick={() => void update({ frequency: option.id })}
+              class:segment--active={backup.frequency === id}
+              onclick={() => void update({ frequency: id })}
             >
-              {t(`settings.auto.frequencies.${option.id}`)}
+              {t(`settings.auto.frequencies.${id}`)}
             </button>
           {/each}
         </div>

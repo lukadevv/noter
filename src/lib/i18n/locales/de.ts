@@ -737,6 +737,7 @@ const de: Messages = {
       'Die Tresoreinträge dieser Sicherung gehören zu einem anderen Tresor und wurden nicht importiert.',
     noteUnfiled: 'Notiz aus dem Ordner genommen.',
     folderMoved: 'Ordner verschoben.',
+    notSaved: 'Das konnte nicht gespeichert werden. Prüfe den freien Speicherplatz.',
   },
 
   menu: {

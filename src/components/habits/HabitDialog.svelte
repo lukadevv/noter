@@ -6,6 +6,7 @@
   import Icon from '../Icon.svelte'
   import { habits } from '$lib/habits/store.svelte'
   import type { Habit, HabitSchedule } from '$lib/db/schema'
+  import { dateLocale } from '$lib/i18n/date-locale'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
@@ -40,7 +41,8 @@
   const COLORS = ['#5cbf92', '#4fb3d9', '#8b8ce8', '#c27ad8', '#e06a5a', '#d9a441', '#e58c5a', '#7fa650']
   /** Monday first, as a week reads on a calendar here; values are Date.getDay(). */
   const WEEK = [1, 2, 3, 4, 5, 6, 0]
-  const weekdayName = (d: number) => new Date(2026, 8, 27 + d).toLocaleDateString([], { weekday: 'narrow' }) // 27 Sep 2026 is a Sunday
+  const weekdayName = (d: number) =>
+    new Date(2026, 8, 27 + d).toLocaleDateString(dateLocale(), { weekday: 'narrow' }) // 27 Sep 2026 is a Sunday
 
   const initial = untrack(() => habit)
   let name = $state(initial?.name ?? '')

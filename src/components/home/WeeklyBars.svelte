@@ -1,5 +1,6 @@
 <script lang="ts">
   import { parseDayKey } from '$lib/utils/dates'
+  import { dateLocale } from '$lib/i18n/date-locale'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
@@ -22,8 +23,8 @@
   let bar = $derived(Math.max(4, Math.min(BAR_MAX, band - 6)))
   let peak = $derived(weeks.reduce((best, w, i) => (w.value > (weeks[best]?.value ?? 0) ? i : best), 0))
 
-  const number = new Intl.NumberFormat(undefined, { notation: 'compact' })
-  const dateFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+  const number = new Intl.NumberFormat(dateLocale(), { notation: 'compact' })
+  const dateFormat = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short' })
   const weekLabel = (week: string) => dateFormat.format(parseDayKey(week)!)
 
   let hovered = $state<number | null>(null)

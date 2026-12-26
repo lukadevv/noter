@@ -40,6 +40,17 @@ test.describe('languages', () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe('es')
   })
 
+  test('writes dates in the language of the app, not of the system', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-26T12:00:00'))
+    await chooseLanguage(page, 'es')
+    await page.getByTestId('nav-home').click()
+    await expect(page.getByTestId('home')).toContainText(/sábado, 26 de diciembre/i)
+    // Also straight from the start, before the settings are read.
+    await page.reload()
+    await expect(page.getByTestId('home')).toContainText(/sábado, 26 de diciembre/i)
+    await expect(page.getByTestId('home')).toContainText(/diciembre de 2026/i)
+  })
+
   test('switches direction to right-to-left for Arabic', async ({ page }) => {
     await chooseLanguage(page, 'ar')
 

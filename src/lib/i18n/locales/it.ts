@@ -729,6 +729,7 @@ const it: Messages = {
       'Le voci della cassaforte in questo backup appartengono a un’altra cassaforte e non sono state importate.',
     noteUnfiled: 'Nota tolta dalla cartella.',
     folderMoved: 'Cartella spostata.',
+    notSaved: 'Impossibile salvare. Controlla lo spazio libero sul dispositivo.',
   },
 
   menu: {

@@ -12,6 +12,7 @@
   import { menu } from '$lib/stores/menu.svelte'
   import { contextmenu } from '$lib/ui/contextmenu'
   import type { MenuItem } from '$lib/ui-types'
+  import { dateLocale } from '$lib/i18n/date-locale'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
@@ -76,7 +77,7 @@
     left === null ? null : Math.min(1, left / Math.max(1, (24 / med.intervalHours) * 21)),
   )
 
-  const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric' })
+  const dayFormat = new Intl.DateTimeFormat(dateLocale(), { weekday: 'long', day: 'numeric' })
 
   const TONE = {
     first: 'var(--accent)',
@@ -261,9 +262,11 @@
   .card::before {
     content: '';
     position: absolute;
-    inset: 12px auto 12px 0;
+    inset-block: 12px;
+    inset-inline-start: 0;
     width: 3px;
-    border-radius: 0 3px 3px 0;
+    border-start-end-radius: 3px;
+    border-end-end-radius: 3px;
     background: var(--med);
     opacity: 0.8;
   }

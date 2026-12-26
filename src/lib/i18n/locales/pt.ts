@@ -726,6 +726,7 @@ const pt: Messages = {
     secretsSkipped: 'As entradas de cofre deste backup pertencem a outro cofre e não foram importadas.',
     noteUnfiled: 'A nota saiu da pasta.',
     folderMoved: 'Pasta movida.',
+    notSaved: 'Não foi possível salvar. Verifique o espaço livre no dispositivo.',
   },
 
   menu: {

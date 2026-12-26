@@ -27,6 +27,7 @@
   import { describeRecord } from '$lib/meds/labels'
   import { monthGrid } from '$lib/stats/home'
   import { addDays, dayKey, parseDayKey } from '$lib/utils/dates'
+  import { dateLocale } from '$lib/i18n/date-locale'
   import { t } from '$lib/i18n/index.svelte'
 
   /**
@@ -70,12 +71,16 @@
   let title = $derived(
     view.mode === 'year'
       ? day.slice(0, 4)
-      : new Date(year, month, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+      : new Date(year, month, 1).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' }),
   )
 
-  const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
-  const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short' })
-  const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  const weekdayFormat = new Intl.DateTimeFormat(dateLocale(), { weekday: 'short' })
+  const monthFormat = new Intl.DateTimeFormat(dateLocale(), { month: 'short' })
+  const dateFormat = new Intl.DateTimeFormat(dateLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
   // Monday first, like every calendar here.
   const weekdays = Array.from({ length: 7 }, (_, i) => weekdayFormat.format(new Date(2026, 8, 28 + i)))
 

@@ -702,6 +702,7 @@ const zh: Messages = {
     secretsSkipped: '此备份中的保险库条目属于另一个保险库，未导入。',
     noteUnfiled: '笔记已移出文件夹。',
     folderMoved: '文件夹已移动。',
+    notSaved: '未能保存。请检查设备的可用空间。',
   },
 
   menu: {

@@ -1,3 +1,5 @@
+import { dateLocale } from '$lib/i18n/date-locale'
+
 /** Local-time YYYY-MM-DD. Never use toISOString(): it shifts to UTC. */
 export function dayKey(d: Date = new Date()): string {
   const y = d.getFullYear()
@@ -48,5 +50,5 @@ export function relativeTime(ts: number, now = Date.now(), translate: Translate 
   if (diff < HOUR) return translate('common.minutesAgo', { count: Math.floor(diff / MIN) })
   if (diff < DAY) return translate('common.hoursAgo', { count: Math.floor(diff / HOUR) })
   if (diff < 7 * DAY) return translate('common.daysAgo', { count: Math.floor(diff / DAY) })
-  return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(ts).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }

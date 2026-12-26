@@ -3,6 +3,7 @@ import { ROOT, type Note } from '../schema'
 import { createNote, deleteNoteForever, restoreNote, type NewNoteInput } from './notes'
 import { dayKey } from '$lib/utils/dates'
 import type { DailyNoteSettings } from './settings'
+import { dateLocale } from '$lib/i18n/date-locale'
 
 /**
  * Daily notes are created lazily and never on a schedule.
@@ -19,11 +20,11 @@ export function formatDailyTitle(key: string, format: string): string {
 
   return format
     .replace(/YYYY/g, year)
-    .replace(/MMMM/g, date.toLocaleDateString(undefined, { month: 'long' }))
-    .replace(/MMM/g, date.toLocaleDateString(undefined, { month: 'short' }))
+    .replace(/MMMM/g, date.toLocaleDateString(dateLocale(), { month: 'long' }))
+    .replace(/MMM/g, date.toLocaleDateString(dateLocale(), { month: 'short' }))
     .replace(/MM/g, month)
-    .replace(/DDDD/g, date.toLocaleDateString(undefined, { weekday: 'long' }))
-    .replace(/DDD/g, date.toLocaleDateString(undefined, { weekday: 'short' }))
+    .replace(/DDDD/g, date.toLocaleDateString(dateLocale(), { weekday: 'long' }))
+    .replace(/DDD/g, date.toLocaleDateString(dateLocale(), { weekday: 'short' }))
     .replace(/DD/g, day)
 }
 
