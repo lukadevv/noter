@@ -4,11 +4,15 @@
   import CheckBurst from '../ui/CheckBurst.svelte'
   import { confirm } from '$lib/stores/confirm.svelte'
   import { meds } from '$lib/meds/store.svelte'
-  import { dosesLeft, formatSpan, history, adherence, lowStock } from '$lib/meds/schedule'
+  import { dosesLeft, formatSpan, lowStock } from '$lib/meds/schedule'
+  import { clockTime, dayRecords, lastDays, markOf, recordOn, totals } from '$lib/meds/records'
+  import { describeRecord } from '$lib/meds/labels'
+  import { parseDayKey } from '$lib/utils/dates'
   import type { Med } from '$lib/db/schema'
   import { menu } from '$lib/stores/menu.svelte'
   import { contextmenu } from '$lib/ui/contextmenu'
   import type { MenuItem } from '$lib/ui-types'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
@@ -17,13 +21,31 @@
     compact?: boolean
     onedit?: (med: Med) => void
     ontakeat?: (med: Med) => void
+    onhistory?: (med: Med) => void
   }
 
-  let { med, compact = false, onedit, ontakeat }: Props = $props()
+  let { med, compact = false, onedit, ontakeat, onhistory }: Props = $props()
 
   let status = $derived(meds.statuses.get(med.id))
-  let days = $derived(history(med, meds.doses, meds.now, 7))
-  let rate = $derived(adherence(days))
+  let records = $derived(dayRecords(med, meds.doses, meds.now))
+  let days = $derived(lastDays(meds.now, 7))
+  let rate = $derived(totals(records, days[0]!, days.at(-1)!).adherence)
+  /** When it was taken today, as text; empty when it was not. */
+  let takenToday = $derived(
+    recordOn(records, days.at(-1)!).taken === 0
+      ? ''
+      : meds.doses
+          .filter(
+            (d) =>
+              d.medId === med.id &&
+              d.status === 'taken' &&
+              d.takenAt >= parseDayKey(days.at(-1)!)!.getTime(),
+          )
+          .map((d) => clockTime(d.takenAt))
+          .join(', '),
+  )
+  /** Nothing to do for now: taken, and the next one is not close. */
+  let settled = $derived(status?.state === 'ok')
   let left = $derived(dosesLeft(med))
   /** Replays the check animation after a dose is logged. */
   let logged = $state(0)
@@ -55,6 +77,8 @@
     left === null ? null : Math.min(1, left / Math.max(1, (24 / med.intervalHours) * 21)),
   )
 
+  const dayFormat = new Intl.DateTimeFormat(dateLocale(), { weekday: 'long', day: 'numeric' })
+
   const TONE = {
     first: 'var(--accent)',
     ok: 'var(--ok)',
@@ -78,7 +102,7 @@
       default:
         return t('meds.state.next', {
           span: formatSpan(status.remaining),
-          time: new Date(status.nextDue!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          time: clockTime(status.nextDue!),
         })
     }
   })
@@ -89,7 +113,7 @@
       ...(ontakeat
         ? [{ id: 'take-at', label: t('meds.takenAt'), icon: 'clock', run: () => ontakeat(med) }]
         : []),
-      { id: 'skip', label: t('meds.skip'), icon: 'arrow-down', run: () => void meds.skip(med.id) },
+      { id: 'skip', label: t('meds.skip'), icon: 'arrow-down', run: () => void meds.skip(med) },
       ...(status?.last
         ? [
             {
@@ -100,13 +124,23 @@
             },
           ]
         : []),
+      ...(onhistory
+        ? [
+            {
+              id: 'history',
+              label: t('meds.history.title'),
+              icon: 'history',
+              separatorBefore: true,
+              run: () => onhistory(med),
+            },
+          ]
+        : []),
       ...(onedit
         ? [
             {
               id: 'edit',
               label: t('meds.edit'),
               icon: 'pencil',
-              separatorBefore: true,
               run: () => onedit(med),
             },
           ]
@@ -138,16 +172,22 @@
 >
   <div class="dial">
     <ProgressRing
-      value={status?.state === 'first' ? 0 : (status?.progress ?? 0)}
+      value={status?.state === 'first' || !status
+        ? 0
+        : settled || status.state === 'soon'
+          ? 1 - status.progress
+          : 1}
       size={compact ? 52 : 72}
       stroke={compact ? 5 : 6}
-      color={med.color ?? TONE[status?.state ?? 'first']}
+      color={TONE[status?.state ?? 'first']}
       label={med.name}
     >
       {#if showCheck}
         {#key logged}<CheckBurst size={compact ? 26 : 34} />{/key}
       {:else}
-        <span class="pill-icon"><Icon name="pill" size={compact ? 18 : 22} /></span>
+        <span class="pill-icon" class:pill-icon--taken={settled && takenToday}>
+          <Icon name={settled && takenToday ? 'check' : 'pill'} size={compact ? 18 : 22} />
+        </span>
       {/if}
     </ProgressRing>
   </div>
@@ -158,6 +198,11 @@
       {#if med.dose}<span class="dose faint">{med.dose}</span>{/if}
     </div>
     <span class="status status--{status?.state}" data-testid="med-status">{line}</span>
+    {#if takenToday}
+      <span class="taken" data-testid="med-taken-today">
+        <Icon name="check" size={13} />{t('meds.takenToday', { times: takenToday })}
+      </span>
+    {/if}
     {#if !compact}
       <span class="meta faint">
         <Icon name="clock" size={12} />
@@ -171,26 +216,27 @@
           </span>
         {/if}
       </span>
-      <div class="days" aria-label={t('meds.lastWeek')}>
-        {#each days as day (day.day)}
-          <span
-            class="day"
-            class:day--full={day.expected > 0 && day.taken >= day.expected}
-            class:day--partial={day.taken > 0 && day.taken < day.expected}
-            class:day--missed={day.expected > 0 && day.taken === 0}
-            title="{new Date(day.day).toLocaleDateString([], {
-              weekday: 'short',
-              day: 'numeric',
-            })}: {day.taken}/{day.expected}"
-          ></span>
+      <div class="days" role="group" aria-label={t('meds.lastWeek')} data-testid="med-week">
+        {#each days as day (day)}
+          {@const record = recordOn(records, day)}
+          {@const label = `${dayFormat.format(parseDayKey(day)!)}: ${describeRecord(record)}`}
+          <span class="day day--{markOf(record)}" role="img" aria-label={label} title={label}></span>
         {/each}
         {#if rate !== null}<span class="rate faint">{Math.round(rate * 100)}%</span>{/if}
+        {#if onhistory}
+          <button class="link" onclick={() => onhistory(med)}>{t('meds.history.title')}</button>
+        {/if}
       </div>
     {/if}
   </div>
 
   <div class="actions">
-    <button class="btn btn--primary btn--pill take" data-testid="take-dose" onclick={() => void take()}>
+    <button
+      class="btn btn--pill take"
+      class:btn--primary={!settled}
+      data-testid="take-dose"
+      onclick={() => void take()}
+    >
       <Icon name="check" size={15} />{t('meds.taken')}
     </button>
     <button
@@ -216,9 +262,11 @@
   .card::before {
     content: '';
     position: absolute;
-    inset: 12px auto 12px 0;
+    inset-block: 12px;
+    inset-inline-start: 0;
     width: 3px;
-    border-radius: 0 3px 3px 0;
+    border-start-end-radius: 3px;
+    border-end-end-radius: 3px;
     background: var(--med);
     opacity: 0.8;
   }
@@ -231,6 +279,37 @@
     border-radius: 50%;
     background: color-mix(in oklab, var(--med) 16%, transparent);
     color: var(--med);
+  }
+
+  .pill-icon--taken {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+
+  .taken {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--ok);
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+
+  .link {
+    margin-inline-start: var(--space-2);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .link:hover {
+    color: var(--text);
   }
 
   .meta {
@@ -360,7 +439,12 @@
   }
 
   .day--partial {
-    background: var(--warn);
+    background: linear-gradient(135deg, var(--warn) 50%, var(--warn-soft) 50%);
+    box-shadow: inset 0 0 0 1px var(--warn);
+  }
+
+  .day--skipped {
+    box-shadow: inset 0 0 0 1px var(--text-faint);
   }
 
   .day--missed {

@@ -25,6 +25,7 @@ const ko: Messages = {
     hoursAgo: '{count}시간 전',
     daysAgo: '{count}일 전',
     back: '뒤로',
+    imageNote: '이미지',
   },
 
   sidebar: {
@@ -56,6 +57,21 @@ const ko: Messages = {
     defaultFolderName: '새 폴더',
     encryptedFolder: '암호화된 폴더',
     rename: '이름 바꾸기',
+    folders: '폴더',
+    folderName: '폴더 이름',
+    deleteEncryptedTitle: '“{name}”을(를) 영구 삭제할까요?',
+    deleteEncryptedBody: {
+      other:
+        '이 폴더는 암호화되어 있어 그 암호 문구로만 내용을 열 수 있습니다. 안에 있는 노트 {count}개는 휴지통에 보관할 수 없어 지금 삭제됩니다. 보관하려면 먼저 암호화를 해제하세요.',
+    },
+    deleteMixedTitle: '“{name}” 폴더와 그 안의 모든 내용을 삭제할까요?',
+    deleteMixedLost: {
+      other:
+        '안에 있는 암호화된 폴더에 노트 {count}개가 있습니다. 그 폴더의 암호 문구로만 열 수 있어 휴지통에 보관할 수 없고 지금 삭제됩니다. 보관하려면 먼저 암호화를 해제하세요.',
+    },
+    deleteMixedTrashed: {
+      other: '다른 노트 {count}개는 휴지통으로 옮겨집니다.',
+    },
   },
 
   list: {
@@ -81,6 +97,31 @@ const ko: Messages = {
     restoreSelected: '선택한 노트 복원',
     deleteSelectedForever: '선택한 노트 영구 삭제',
     noFolder: '모든 노트 (폴더 없음)',
+    viewOptions: '정렬 및 필터',
+    clearFilters: '필터 지우기',
+    removeFilter: '필터 제거: {filter}',
+    noneMatchFilters: '이 필터에 맞는 노트가 없습니다.',
+    sort: {
+      updated: '수정한 날짜',
+      created: '만든 날짜',
+      title: '제목',
+      newest: '최신순',
+      oldest: '오래된순',
+      az: 'A부터 Z까지',
+      za: 'Z부터 A까지',
+    },
+    filter: {
+      pinned: '고정됨',
+      tasks: '남은 할 일 있음',
+      images: '이미지 있음',
+      since: '수정 시기',
+    },
+    since: {
+      0: '전체 기간',
+      1: '오늘 수정됨',
+      7: '최근 7일',
+      30: '최근 30일',
+    },
   },
 
   note: {
@@ -113,6 +154,12 @@ const ko: Messages = {
     lockedHint: '잠김 - 자물쇠를 눌러 편집하세요',
     lockedToast: '노트를 잠갔습니다. 실수로 바뀌지 않습니다.',
     unlockedToast: '노트 잠금을 해제했습니다.',
+    image: {
+      remove: '이미지 제거',
+      removed: '이미지를 제거했습니다.',
+    },
+    focus: '집중 모드',
+    exitFocus: '집중 모드 종료',
   },
 
   board: {
@@ -376,7 +423,7 @@ const ko: Messages = {
       enable: '알림 표시',
       enableHint: '타이머가 울리거나 복용 시간이 되었을 때.',
       web: '브라우저에서는 Noter가 열려 있는 동안(백그라운드 탭 포함) 알림이 표시됩니다. 탭을 닫으면 울리지 않으니, 항상 받으려면 휴대폰에 앱을 설치하세요.',
-      desktop: '데스크톱에서는 Noter가 실행 중이면 창을 최소화해도 알림이 울립니다.',
+      desktop: '데스크톱에서는 최소화하거나 트레이에 있어도 Noter가 실행 중이면 알림이 울립니다.',
       android: 'Android에서는 알림을 시스템에 맡기므로 Noter가 닫혀 있어도 도착합니다.',
       denied: '알림이 허용되지 않았습니다.',
       granted: '알림이 허용되어 있습니다.',
@@ -460,6 +507,23 @@ const ko: Messages = {
         habits: '습관',
       },
     },
+    desktop: {
+      title: '이 컴퓨터에서',
+      autostart: '컴퓨터 시작 시 실행',
+      autostartHint: '창 없이 트레이에서 열려 알람과 알림이 바로 준비됩니다.',
+      autostartBlocked: 'Windows에서 꺼져 있습니다. 작업 관리자 → 시작 앱에서 켜세요.',
+      autostartFailed: '시스템에서 변경을 허용하지 않았습니다.',
+      closeToTray: '창을 닫아도 트레이에서 계속 실행',
+      closeToTrayHint:
+        '알람과 알림이 계속 작동합니다. 완전히 종료하려면 트레이 아이콘을 마우스 오른쪽 버튼으로 클릭하세요.',
+      trayOpen: 'Noter 열기',
+      trayQuit: '종료',
+      trayTitle: 'Noter는 트레이에 남아 있습니다',
+      trayBody:
+        '창은 닫히지만 알람과 알림은 계속 작동합니다. 시계 옆 아이콘을 클릭하면 돌아오고, 마우스 오른쪽 버튼으로 클릭하면 종료할 수 있습니다. 설정 → 일반에서 바꿀 수 있습니다.',
+      trayOk: '알겠습니다',
+      web: '컴퓨터 시작 시 실행하려면 Noter를 앱으로 설치한 뒤 chrome://apps 또는 edge://apps에서 로그인 시 시작을 켜세요.',
+    },
   },
 
   theme: {
@@ -512,7 +576,7 @@ const ko: Messages = {
     title: '폴더 모양',
     icon: '아이콘',
     accent: '강조색',
-    accentHint: '그 폴더 안에 있는 동안에만 강조색이 화면에 반영되며, 테마 자체는 바뀌지 않습니다.',
+    accentHint: '폴더와 그 목록, 노트에 이 색이 적용됩니다. 앱의 나머지는 테마를 그대로 유지합니다.',
     noAccent: '강조색 없음',
   },
 
@@ -649,6 +713,9 @@ const ko: Messages = {
     folderLocked: '먼저 폴더 잠금을 해제하세요.',
     backupNeedsPassphrase: '암호화된 백업에는 암호가 필요합니다. 설정에서 실행하세요.',
     secretsSkipped: '이 백업의 보관함 항목은 다른 보관함의 것이라 가져오지 않았습니다.',
+    noteUnfiled: '노트를 폴더에서 꺼냈습니다.',
+    folderMoved: '폴더를 옮겼습니다.',
+    notSaved: '저장하지 못했습니다. 기기의 남은 공간을 확인하세요.',
   },
 
   menu: {
@@ -894,6 +961,8 @@ const ko: Messages = {
     minutes: '분',
     seconds: '초',
     deletePresetTitle: '“{label}”을(를) 삭제할까요?',
+    stopAll: '모두 정지',
+    stopForGood: '정지하고 반복 안 함',
   },
 
   sounds: {
@@ -1006,6 +1075,31 @@ const ko: Messages = {
       },
       anyway: '그래도 기록',
       cancel: '기록 안 함',
+    },
+    takenToday: '오늘 복용함 {times}',
+    loggedSkip: '{name}: 이번 복용을 건너뜀',
+    history: {
+      title: '기록',
+      all: '모든 약',
+      medication: '약',
+      view: '보기',
+      month: '월',
+      year: '연',
+      previous: '이전',
+      next: '다음',
+      adherence: '복약률',
+      streak: '빠짐없이',
+      days: { other: '{count}일' },
+      taken: '복용',
+      missed: '놓침',
+      skipped: '건너뜀',
+      full: '완료',
+      partial: '일부만',
+      nothing: '이날 기록이 없습니다.',
+      add: '복용 추가',
+      tookIt: '복용했음',
+      editTime: '시간 변경',
+      notTaken: '놓침',
     },
   },
 

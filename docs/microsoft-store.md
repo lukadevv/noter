@@ -104,8 +104,9 @@ shows "1.1.0.0" under "Installed version" and that cannot be shortened.
 > 2. Timers: tap a preset; a synthesized sound and a local notification play when it ends.
 > 3. Medication: add a medication and press "Taken".
 > 4. Vault: set any master password to store encrypted entries.
+> 5. Tray: closing the window keeps the app in the notification area so that alarms still ring. The first time, a dialog explains it. Right-click the tray icon and choose "Quit" to exit, or turn it off in Settings → General.
 >
-> Notifications are local only and require user permission. The app requires the Microsoft Edge WebView2 Runtime, which is included in Windows 11 and in up-to-date Windows 10. The runFullTrust capability is required because this is a desktop (Win32) application. There are no ads, no in-app purchases and no data collection.
+> Starting with Windows is off by default and only the user can turn it on, in Settings → General (a windows.startupTask extension). Notifications are local only and require user permission. The app requires the Microsoft Edge WebView2 Runtime, which is included in Windows 11 and in up-to-date Windows 10. The runFullTrust capability is required because this is a desktop (Win32) application. There are no ads, no in-app purchases and no data collection.
 
 ## 5. Automatic submissions on every release
 

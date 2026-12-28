@@ -78,7 +78,10 @@ export function buildBacklinks(
   titleOf: (note: { id: string; title: string; body: string }) => string,
 ): Map<string, BacklinkEntry[]> {
   const byKey = new Map<string, string>()
-  for (const note of notes) byKey.set(linkKey(titleOf(note)), note.id)
+  for (const note of notes) {
+    const key = linkKey(titleOf(note))
+    if (key) byKey.set(key, note.id)
+  }
 
   const backlinks = new Map<string, BacklinkEntry[]>()
   for (const note of notes) {

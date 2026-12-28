@@ -10,7 +10,7 @@
     /** Accessible name, also shown as the heading unless `head` is given. */
     label: string
     onclose: () => void
-    size?: 'sm' | 'md' | 'lg'
+    size?: 'sm' | 'md' | 'lg' | 'xl'
     icon?: string
     testid?: string
     /** Drop the body padding, for content that lays out its own. */

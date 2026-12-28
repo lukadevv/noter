@@ -31,7 +31,7 @@
   }
 
   function removeImage(id: string) {
-    const lines = source.split('\n').map((line) => line.replace(`![[img:${id}]]`, '').trimEnd())
+    const lines = source.split('\n').map((line) => line.replaceAll(`![[img:${id}]]`, '').trimEnd())
     onchange(lines.filter((line, i) => line || i === 0).join('\n'))
   }
 </script>

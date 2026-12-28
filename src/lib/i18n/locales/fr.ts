@@ -24,6 +24,7 @@ const fr: Messages = {
     hoursAgo: 'il y a {count} h',
     daysAgo: 'il y a {count} j',
     back: 'Retour',
+    imageNote: 'Image',
   },
 
   sidebar: {
@@ -55,6 +56,24 @@ const fr: Messages = {
     defaultFolderName: 'Nouveau dossier',
     encryptedFolder: 'Dossier chiffré',
     rename: 'Renommer',
+    folders: 'Dossiers',
+    folderName: 'Nom du dossier',
+    deleteEncryptedTitle: 'Supprimer définitivement « {name} » ?',
+    deleteEncryptedBody: {
+      one: 'Ce dossier est chiffré et seule sa phrase secrète ouvre son contenu : sa {count} note ne peut pas attendre dans la corbeille, elle est supprimée maintenant. Pour la garder, retirez d’abord le chiffrement.',
+      other:
+        'Ce dossier est chiffré et seule sa phrase secrète ouvre son contenu : ses {count} notes ne peuvent pas attendre dans la corbeille, elles sont supprimées maintenant. Pour les garder, retirez d’abord le chiffrement.',
+    },
+    deleteMixedTitle: 'Supprimer « {name} » et tout son contenu ?',
+    deleteMixedLost: {
+      one: 'Il contient {count} note dans un dossier chiffré. Seule la phrase secrète de ce dossier l’ouvre : elle ne peut pas attendre dans la corbeille, elle est supprimée maintenant. Pour la garder, retirez d’abord le chiffrement.',
+      other:
+        'Il contient {count} notes dans des dossiers chiffrés. Seule la phrase secrète de ces dossiers les ouvre : elles ne peuvent pas attendre dans la corbeille, elles sont supprimées maintenant. Pour les garder, retirez d’abord le chiffrement.',
+    },
+    deleteMixedTrashed: {
+      one: '{count} autre note va à la corbeille.',
+      other: '{count} autres notes vont à la corbeille.',
+    },
   },
 
   list: {
@@ -80,6 +99,31 @@ const fr: Messages = {
     restoreSelected: 'Restaurer les notes sélectionnées',
     deleteSelectedForever: 'Supprimer définitivement les notes sélectionnées',
     noFolder: 'Toutes les notes (sans dossier)',
+    viewOptions: 'Trier et filtrer',
+    clearFilters: 'Effacer les filtres',
+    removeFilter: 'Retirer le filtre : {filter}',
+    noneMatchFilters: 'Aucune note ne correspond à ces filtres.',
+    sort: {
+      updated: 'Dernière modification',
+      created: 'Date de création',
+      title: 'Titre',
+      newest: 'Plus récentes d’abord',
+      oldest: 'Plus anciennes d’abord',
+      az: 'De A à Z',
+      za: 'De Z à A',
+    },
+    filter: {
+      pinned: 'Épinglées',
+      tasks: 'Avec tâches à faire',
+      images: 'Avec images',
+      since: 'Modifiées',
+    },
+    since: {
+      0: 'À tout moment',
+      1: 'Modifiées aujourd’hui',
+      7: '7 derniers jours',
+      30: '30 derniers jours',
+    },
   },
 
   note: {
@@ -112,6 +156,12 @@ const fr: Messages = {
     lockedHint: 'Verrouillée - touchez le cadenas pour modifier',
     lockedToast: 'Note verrouillée : elle ne peut plus être modifiée par erreur.',
     unlockedToast: 'Note déverrouillée pour modification.',
+    image: {
+      remove: 'Retirer l’image',
+      removed: 'Image retirée.',
+    },
+    focus: 'Mode concentration',
+    exitFocus: 'Quitter le mode concentration',
   },
 
   board: {
@@ -381,7 +431,8 @@ const fr: Messages = {
       enable: 'Afficher les notifications',
       enableHint: 'Quand un minuteur sonne ou qu’une prise est due.',
       web: 'Dans un navigateur, les rappels s’affichent tant que Noter est ouvert, même en arrière-plan. Une fois l’onglet fermé, rien ne peut sonner - installez l’appli sur votre téléphone pour des rappels fiables.',
-      desktop: 'Sur ordinateur, les rappels sonnent tant que Noter tourne, même fenêtre réduite.',
+      desktop:
+        'Sur ordinateur, les rappels sonnent tant que Noter tourne, même réduit ou dans la zone de notification.',
       android:
         'Sur Android, les rappels sont confiés au système : ils arrivent même quand Noter est fermé.',
       denied: 'Les notifications n’ont pas été autorisées.',
@@ -472,6 +523,25 @@ const fr: Messages = {
         habits: 'Habitudes',
       },
     },
+    desktop: {
+      title: 'Sur cet ordinateur',
+      autostart: 'Démarrer avec l’ordinateur',
+      autostartHint:
+        'Noter s’ouvre dans la zone de notification, sans fenêtre : alarmes et rappels sont prêts.',
+      autostartBlocked:
+        'Windows l’a désactivé. Activez-le dans Gestionnaire des tâches → Applications de démarrage.',
+      autostartFailed: 'Le système a refusé la modification.',
+      closeToTray: 'Rester dans la zone de notification à la fermeture',
+      closeToTrayHint:
+        'Alarmes et rappels continuent de fonctionner. Pour fermer complètement Noter, faites un clic droit sur son icône.',
+      trayOpen: 'Ouvrir Noter',
+      trayQuit: 'Quitter',
+      trayTitle: 'Noter reste dans la zone de notification',
+      trayBody:
+        'La fenêtre se ferme, mais alarmes et rappels continuent. Cliquez sur l’icône près de l’horloge pour revenir, ou faites un clic droit pour quitter. Modifiable dans Paramètres → Général.',
+      trayOk: 'Compris',
+      web: 'Pour le démarrer avec l’ordinateur, installez Noter comme application, ouvrez chrome://apps ou edge://apps et activez l’ouverture à la connexion.',
+    },
   },
 
   theme: {
@@ -524,7 +594,8 @@ const fr: Messages = {
     title: 'Apparence du dossier',
     icon: 'Icône',
     accent: 'Accent',
-    accentHint: 'L’accent du dossier teinte l’interface pendant que vous y êtes, sans changer votre thème.',
+    accentHint:
+      'Le dossier, sa liste et ses notes prennent cette couleur. Le reste de l’app garde votre thème.',
     noAccent: 'Aucun accent',
   },
 
@@ -673,6 +744,9 @@ const fr: Messages = {
       'La sauvegarde chiffrée a besoin de sa phrase secrète - lancez-la depuis les Réglages.',
     secretsSkipped:
       'Les entrées de coffre de cette sauvegarde appartiennent à un autre coffre et n’ont pas été importées.',
+    noteUnfiled: 'Note sortie de son dossier.',
+    folderMoved: 'Dossier déplacé.',
+    notSaved: 'Impossible d’enregistrer. Vérifiez l’espace libre sur l’appareil.',
   },
 
   menu: {
@@ -935,6 +1009,8 @@ const fr: Messages = {
     minutes: 'Minutes',
     seconds: 'Secondes',
     deletePresetTitle: 'Supprimer « {label} » ?',
+    stopAll: 'Tout arrêter',
+    stopForGood: 'Arrêter sans répéter',
   },
 
   sounds: {
@@ -1054,6 +1130,31 @@ const fr: Messages = {
       },
       anyway: 'Noter quand même',
       cancel: 'Ne pas noter',
+    },
+    takenToday: 'Prise aujourd’hui {times}',
+    loggedSkip: '{name} : prise sautée',
+    history: {
+      title: 'Historique',
+      all: 'Tous les médicaments',
+      medication: 'Médicament',
+      view: 'Affichage',
+      month: 'Mois',
+      year: 'Année',
+      previous: 'Précédent',
+      next: 'Suivant',
+      adherence: 'Observance',
+      streak: 'Sans oubli',
+      days: { one: '{count} jour', other: '{count} jours' },
+      taken: 'Prises',
+      missed: 'Oubliées',
+      skipped: 'Sautées',
+      full: 'Complet',
+      partial: 'Incomplet',
+      nothing: 'Rien d’enregistré ce jour-là.',
+      add: 'Ajouter une prise',
+      tookIt: 'Je l’ai prise',
+      editTime: 'Changer l’heure',
+      notTaken: 'oubliée',
     },
   },
 

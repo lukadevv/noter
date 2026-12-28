@@ -11,7 +11,7 @@ import {
   unpackEnvelope,
 } from './vault'
 import type { Folder, Note } from '$lib/db/schema'
-import { updateNote } from '$lib/db/repo/notes'
+import { moveNote } from '$lib/db/repo/notes'
 import { descendantIds, isAncestor, moveFolder, updateFolder } from '$lib/db/repo/folders'
 import { ROOT } from '$lib/db/schema'
 import { lockRoots, withParent, type LockRoots } from './lock-root'
@@ -185,7 +185,13 @@ function guardedBy(roots: LockRoots, rootId: string): string[] {
   return [...roots].filter(([, root]) => root === rootId).map(([id]) => id)
 }
 
-/** Seals the notes under `rootId` that are still plaintext. Use `keyring.sealPending`. */
+/**
+ * Seals the notes under `rootId` that are still plaintext. Use `keyring.sealPending`.
+ *
+ * What counts is the text, not the flag: up to 1.1.1, editing an archived note
+ * wrote it in the clear and left it marked as encrypted, readable on disk and
+ * yet impossible to open in the app. Those are put right here too.
+ */
 async function sealPendingNotes(rootId: string): Promise<number> {
   const key = keyring.keyOfRoot(rootId)
   if (!key) return 0
@@ -195,13 +201,13 @@ async function sealPendingNotes(rootId: string): Promise<number> {
 
   let sealed = 0
   for (const note of notes) {
-    if (note.encrypted) continue
+    if (note.encrypted && isEncrypted(note.body) && isEncrypted(note.title)) continue
     // Not an edit by the user, so `updatedAt` stays as it was.
     await db.notes.update(note.id, {
-      title: packEnvelope(await encryptText(key, note.title)),
-      body: packEnvelope(await encryptText(key, note.body)),
+      title: await sealText(key, note.title),
+      body: await sealText(key, note.body),
       tags: [],
-      assetRefs: referencedAssetIds(note.body),
+      ...(isEncrypted(note.body) ? {} : { assetRefs: referencedAssetIds(note.body) }),
       encrypted: 1,
     })
     await sealVersions(key, note.id)
@@ -230,7 +236,8 @@ export async function decryptFolder(folderId: string): Promise<number> {
       const title = await revealText(key, note.title)
       // A note encrypted before blocks existed is converted now that it can be read.
       const body = migrateBodyForView(note.view, await revealText(key, note.body), note.lang)
-      await updateNote(note.id, {
+      // Not an edit by the user, so `updatedAt` stays as it was.
+      await db.notes.update(note.id, {
         title,
         body,
         tags: extractTags(body),
@@ -248,6 +255,10 @@ export async function decryptFolder(folderId: string): Promise<number> {
     keyring.holdSealing(folderId, false)
   }
   return notes.length
+}
+
+async function sealText(key: CryptoKey, value: string): Promise<string> {
+  return isEncrypted(value) ? value : packEnvelope(await encryptText(key, value))
 }
 
 async function revealText(key: CryptoKey, value: string): Promise<string> {
@@ -388,9 +399,32 @@ export async function planNoteMove(note: Note, targetFolderId: string): Promise<
   return planRecrypt(note, from, to)
 }
 
-/** Writes a planned move: the note's own patch is applied by the caller, its history here. */
-export async function finishNoteMove(plan: RecryptPlan | null): Promise<void> {
-  if (plan) await writeVersions([plan])
+/**
+ * Moves notes, each to the folder given with it: all of them, or none. Every
+ * one is worked out before the first is written, so a locked folder in the way
+ * throws `FolderLockedError` with nothing changed. Returns the moves that put
+ * the notes back where they were; those already in place, or in the trash, are
+ * left alone and are not among them.
+ */
+export async function moveNotes(moves: NoteMove[]): Promise<NoteMove[]> {
+  const planned: { note: Note; folderId: string; plan: RecryptPlan | null }[] = []
+  for (const { id, folderId } of moves) {
+    const note = await db.notes.get(id)
+    if (!note || note.deletedAt > 0 || note.folderId === folderId) continue
+    planned.push({ note, folderId, plan: await planNoteMove(note, folderId) })
+  }
+  await db.transaction('rw', db.notes, db.versions, async () => {
+    for (const { note, folderId, plan } of planned) {
+      await moveNote(note.id, folderId, null, null, plan?.patch ?? {})
+      if (plan) await writeVersions([plan])
+    }
+  })
+  return planned.map(({ note }) => ({ id: note.id, folderId: note.folderId }))
+}
+
+export interface NoteMove {
+  id: string
+  folderId: string
 }
 
 /**

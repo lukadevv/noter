@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** Outlives the section, which is taken down whenever another one is opened. */
+  const view = $state({ archived: false })
+</script>
+
 <script lang="ts">
   import { flip } from 'svelte/animate'
   import Icon from '../Icon.svelte'
@@ -14,12 +19,12 @@
   import type { Habit } from '$lib/db/schema'
   import { addDays, parseDayKey } from '$lib/utils/dates'
   import { weekStart } from '$lib/stats/home'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   habits.start()
 
   let editing = $state<Habit | null | 'new'>(null)
-  let showArchived = $state(false)
 
   let archived = $derived(habits.habits.filter((h) => h.archived))
   let todays = $derived(habits.active.filter((h) => expectedOn(h, habits.today)))
@@ -96,7 +101,7 @@
                 ></span></span
               >
               <span class="wk-label"
-                >{parseDayKey(d.day)?.toLocaleDateString([], { weekday: 'narrow' })}</span
+                >{parseDayKey(d.day)?.toLocaleDateString(dateLocale(), { weekday: 'narrow' })}</span
               >
             </span>
           {/each}
@@ -116,13 +121,13 @@
       <section class="archived">
         <button
           class="btn btn--ghost"
-          aria-expanded={showArchived}
-          onclick={() => (showArchived = !showArchived)}
+          aria-expanded={view.archived}
+          onclick={() => (view.archived = !view.archived)}
         >
-          <Icon name={showArchived ? 'chevron-down' : 'chevron-right'} size={14} />
+          <Icon name={view.archived ? 'chevron-down' : 'chevron-right'} size={14} />
           {t('habits.archived', { count: archived.length })}
         </button>
-        {#if showArchived}
+        {#if view.archived}
           <div class="list">
             {#each archived as habit, i (habit.id)}
               <HabitCard {habit} index={i} onedit={(h) => (editing = h)} ondelete={(h) => void remove(h)} />

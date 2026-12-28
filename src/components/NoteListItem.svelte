@@ -6,6 +6,10 @@
   import { t } from '$lib/i18n/index.svelte'
   import { contextmenu } from '$lib/ui/contextmenu'
   import { menu } from '$lib/stores/menu.svelte'
+  import { notes } from '$lib/stores/notes.svelte'
+  import { theme } from '$lib/stores/theme.svelte'
+  import { ui } from '$lib/stores/ui.svelte'
+  import { folderAccent } from '$lib/theme/apply'
   import { noteMenuItems } from '$lib/menus/note'
 
   interface Props {
@@ -30,8 +34,10 @@
   // A locked note shows nothing but the fact that it is locked; its title is
   // ciphertext and rendering that would be noise.
   let title = $derived(note.encrypted ? t('list.lockedNote') : derivedTitle(note))
+  let accent = $derived(folderAccent(notes.folderColor(note.folderId), theme.tokens))
   let snippet = $derived(note.encrypted ? t('list.encrypted') : preview(note.body))
-  let pinned = $derived(note.pinned === 1 || note.pinnedInFolder === 1)
+  // Notes trashed by an older version may still carry a pin, which means nothing there.
+  let pinned = $derived(note.deletedAt === 0 && (note.pinned === 1 || note.pinnedInFolder === 1))
 </script>
 
 <div
@@ -39,7 +45,7 @@
   data-testid="note-item"
   class:item--active={active}
   class:item--marked={marked}
-  style="height: {height}px"
+  style="height: {height}px; {accent ?? ''}"
   role="option"
   tabindex="-1"
   aria-selected={active}
@@ -47,7 +53,9 @@
   ondragstart={(e) => {
     e.dataTransfer?.setData('application/x-noter-note', note.id)
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+    ui.dragging = { kind: 'note', id: note.id }
   }}
+  ondragend={() => (ui.dragging = null)}
   onclick={(e) => onselect(note.id, e)}
   onkeydown={(e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -76,7 +84,8 @@
       <span class="pin" title={t('list.pinned')}><Icon name="pin" size={12} /></span>
     {/if}
     <span class="title truncate" data-testid="note-item-title">{title}</span>
-    <span class="time">{relativeTime(note.updatedAt, Date.now(), t)}</span>
+    <!-- In the trash, when it was thrown away: that is what its time left there counts from. -->
+    <span class="time">{relativeTime(note.deletedAt || note.updatedAt, Date.now(), t)}</span>
     <!-- The same actions as the right-click menu. Right-click does not exist on
          touch, so this button is the only way in there. -->
     <button
@@ -95,6 +104,7 @@
 
 <style>
   .item {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -111,7 +121,15 @@
 
   .item--active {
     background: var(--accent-soft);
-    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .item--active::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 3px;
+    background: var(--accent);
   }
 
   .item--marked {

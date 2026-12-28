@@ -1,5 +1,5 @@
 /**
- * When the next dose is due, and how the last days went.
+ * When the next dose is due.
  *
  * Doses follow an interval from the last one actually taken, which is how
  * "every 12 hours" works in practice: take it late and the next one moves
@@ -63,55 +63,6 @@ export function startOfDay(time: number): number {
   const date = new Date(time)
   date.setHours(0, 0, 0, 0)
   return date.getTime()
-}
-
-export interface DayRecord {
-  day: number
-  taken: number
-  expected: number
-}
-
-/**
- * The last `days` days, oldest first: doses taken each day against doses
- * expected. The schedule is anchored at the first dose ever logged - slots
- * fall every interval from there - so nothing is "missed" before you started,
- * and a slot only counts once it has come due.
- */
-export function history(med: Med, doses: Dose[], now: number, days = 7): DayRecord[] {
-  const own = doses.filter((d) => d.medId === med.id)
-  const first = own.reduce((min, d) => Math.min(min, d.takenAt), Infinity)
-  const interval = med.intervalHours * HOUR
-  const today = startOfDay(now)
-  const records: DayRecord[] = []
-  for (let i = days - 1; i >= 0; i--) {
-    // Stepping by calendar day (not 24 h) keeps DST days in line.
-    const date = new Date(today)
-    date.setDate(date.getDate() - i)
-    const day = date.getTime()
-    date.setDate(date.getDate() + 1)
-    const end = Math.min(date.getTime(), now + 1)
-    const taken = own.filter(
-      (d) => d.status === 'taken' && d.takenAt >= day && d.takenAt < date.getTime(),
-    ).length
-    records.push({ day, taken, expected: slotsBetween(first, interval, day, end) })
-  }
-  return records
-}
-
-/** Schedule slots (first + k·interval, k ≥ 0) in [from, to). */
-function slotsBetween(first: number, interval: number, from: number, to: number): number {
-  if (!Number.isFinite(first) || to <= first) return 0
-  const lo = Math.max(0, Math.ceil((from - first) / interval))
-  const hi = Math.ceil((to - first) / interval) - 1
-  return Math.max(0, hi - lo + 1)
-}
-
-/** Share of expected doses taken over the window, 0–1; null with nothing expected. */
-export function adherence(records: DayRecord[]): number | null {
-  const expected = records.reduce((sum, r) => sum + r.expected, 0)
-  if (expected === 0) return null
-  const taken = records.reduce((sum, r) => sum + Math.min(r.taken, r.expected), 0)
-  return taken / expected
 }
 
 /** Doses left in stock, or null when stock is not tracked. */

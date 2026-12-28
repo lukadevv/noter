@@ -119,6 +119,7 @@ test.describe('input parity on touch', () => {
     // The sidebar is off-screen on a phone until you navigate back to it.
     await page.getByLabel('Back to folders').click()
     await page.getByTestId('new-folder').tap()
+    await page.keyboard.press('Enter')
 
     const row = page.getByRole('tree').getByTestId('folder-row').first()
     await expect(row).toBeVisible()

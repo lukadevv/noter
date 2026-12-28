@@ -8,7 +8,7 @@
   import { notes } from '$lib/stores/notes.svelte'
   import { ui } from '$lib/stores/ui.svelte'
   import { theme } from '$lib/stores/theme.svelte'
-  import { derivedTitle } from '$lib/db/repo/notes'
+  import { derivedTitle, textTitle } from '$lib/db/repo/notes'
   import { relativeTime } from '$lib/utils/dates'
   import { taskStats } from '$lib/md/tasks'
   import { insertImages, insertUrl, pickImages } from '$lib/images/insert'
@@ -22,6 +22,7 @@
   import { contextmenu } from '$lib/ui/contextmenu'
   import { formatShortcut } from '$lib/ui/keys'
   import { pop } from '$lib/ui/motion.svelte'
+  import { folderAccent } from '$lib/theme/apply'
 
   let note = $derived(notes.activeNote)
   let dropActive = $state(false)
@@ -143,6 +144,8 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section
   class="note"
+  data-testid="note-view"
+  style={note ? folderAccent(notes.folderColor(note.folderId), theme.tokens) : undefined}
   class:note--drop={dropActive}
   ondragover={(e) => {
     if (!note || readOnly) return
@@ -177,7 +180,7 @@
           : derivedTitle({ title: content?.title ?? '', body: text })}
         disabled={readOnly}
         readonly={editLocked}
-        onfocus={() => (titleBeforeEdit = derivedTitle(current))}
+        onfocus={() => (titleBeforeEdit = textTitle({ title: content?.title ?? '', body: text }))}
         oninput={(e) => {
           // Titles go through the same debounced, sealed write as the body: a
           // direct write per keystroke would store an encrypted note's title in
@@ -198,9 +201,14 @@
           //
           // The value is read up front: `currentTarget` is nulled once the event
           // finishes dispatching, so touching it after an await throws.
-          const value = e.currentTarget.value
+          //
+          // Compared by the title links actually use: a note without one of its
+          // own answers to its first line, before and after the edit.
+          const value = textTitle({ title: e.currentTarget.value, body: text })
           const previous = titleBeforeEdit
           titleBeforeEdit = value
+          // An encrypted title is never spelled out in other, readable notes.
+          if (current.encrypted === 1) return
 
           const updated = await notes.retitle(current.id, previous, value)
           if (updated > 0) ui.toast(t('toast.linksUpdated', { count: updated }), 'ok')
@@ -211,7 +219,9 @@
         {#if tasks.total > 0}
           <span class="stamp faint numeric">{tasks.done}/{tasks.total}</span>
         {/if}
-        <span class="stamp faint">{relativeTime(current.updatedAt, Date.now(), t)}</span>
+        <span class="stamp faint"
+          >{relativeTime(current.deletedAt || current.updatedAt, Date.now(), t)}</span
+        >
 
         {#if !readOnly}
           <span class="lock-wrap">
@@ -237,14 +247,32 @@
           </span>
         {/if}
 
-        <button
-          class="btn btn--ghost btn--icon"
-          class:pinned={current.pinned === 1}
-          aria-label={t(current.pinned ? 'note.unpin' : 'note.pin')}
-          onclick={() => void notes.togglePin(current.id)}
-        >
-          <Icon name="pin" size={16} />
-        </button>
+        {#if !ui.narrow}
+          <button
+            class="btn btn--ghost btn--icon"
+            data-testid="focus-mode"
+            aria-pressed={ui.focusMode}
+            aria-label={t(ui.focusMode ? 'note.exitFocus' : 'note.focus')}
+            title="{t(ui.focusMode ? 'note.exitFocus' : 'note.focus')} ({formatShortcut('Mod+Shift+F')})"
+            onclick={() => (ui.focusMode = !ui.focusMode)}
+          >
+            <Icon name={ui.focusMode ? 'minimize-2' : 'maximize-2'} size={16} />
+          </button>
+        {/if}
+        {#if current.deletedAt === 0}
+          {@const pinned = current.pinned === 1 || current.pinnedInFolder === 1}
+          <button
+            class="btn btn--ghost btn--icon"
+            class:pinned
+            data-testid="pin-note"
+            aria-pressed={pinned}
+            aria-label={t(pinned ? 'note.unpin' : 'note.pin')}
+            title={t(pinned ? 'note.unpin' : 'note.pin')}
+            onclick={() => void notes.togglePin(current.id)}
+          >
+            <Icon name="pin" size={16} />
+          </button>
+        {/if}
         <button
           class="btn btn--ghost btn--icon"
           aria-label={t('note.noteActions')}
@@ -257,7 +285,7 @@
     </header>
 
     {#if current.daily}
-      <nav class="daily" aria-label="Daily note navigation">
+      <nav class="daily" aria-label={t('settings.sections.daily')}>
         <button
           class="btn btn--ghost btn--icon"
           aria-label={t('note.previousDay')}
@@ -311,7 +339,11 @@
           onlink={(target) => void notes.openLink(target)}
           onimages={(files) => insertImages(files)}
           onurl={(url) => insertUrl(url)}
-          titles={() => notes.notes.filter((n) => !n.encrypted).map((n) => derivedTitle(n))}
+          titles={() =>
+            notes.notes
+              .filter((n) => !n.encrypted)
+              .map((n) => textTitle(n))
+              .filter(Boolean)}
           tags={() => [...notes.tagCounts.keys()]}
           onpickimages={() => pickImages()}
         />

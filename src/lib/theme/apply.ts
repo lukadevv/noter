@@ -1,4 +1,5 @@
-import type { Tokens } from './tokens'
+import { deriveAccentTokens, type Tokens } from './tokens'
+import { hexToOklch } from './oklch'
 import type { Density, FontChoice } from '$lib/db/repo/settings'
 
 /** Spacing multiplier per density setting; every --space-* token scales by it. */
@@ -30,23 +31,33 @@ export function applyTokens(tokens: Tokens, target: HTMLElement = document.docum
   }
 }
 
-/** The tokens a folder's accent colour overrides. */
-export const ACCENT_KEYS = ['accent', 'accent-hover', 'accent-active', 'accent-soft', 'accent-contrast']
+const folderAccents = new Map<string, string>()
 
 /**
- * An inline style that puts the theme's own accent back inside an element, so a
- * folder's tint stops at it. Used by the navigation, which always shows the
- * app's colour.
+ * The inline style that tints an element with a folder's colour, or none when
+ * the folder has no colour of its own.
+ *
+ * The tint belongs to the element that stands for the folder - its row, its
+ * list, its notes - and never to the page: two folders are on screen at once
+ * whenever the open note is not in the selected folder, and each keeps its own.
+ * Only the accent family changes, so surfaces and text still come from the
+ * active theme and contrast stays predictable.
  */
-export function accentStyle(tokens: Tokens): string {
-  return ACCENT_KEYS.filter((key) => tokens[key])
-    .map((key) => `--${key}: ${tokens[key]}`)
-    .join('; ')
-}
-
-/** Removes previously applied token overrides (used when leaving a tinted folder). */
-export function clearTokens(keys: string[], target: HTMLElement): void {
-  for (const key of keys) target.style.removeProperty(`--${key}`)
+export function folderAccent(color: string | null | undefined, theme: Tokens): string | undefined {
+  if (!color) return undefined
+  const mode = theme['color-scheme'] === 'light' ? 'light' : 'dark'
+  const key = `${mode} ${color}`
+  let style = folderAccents.get(key)
+  if (style === undefined) {
+    const accent = hexToOklch(color)
+    style = accent
+      ? Object.entries(deriveAccentTokens(accent, mode))
+          .map(([name, value]) => `--${name}: ${value}`)
+          .join('; ')
+      : ''
+    folderAccents.set(key, style)
+  }
+  return style || undefined
 }
 
 export function applyChrome(options: ChromeOptions, target: HTMLElement = document.documentElement): void {

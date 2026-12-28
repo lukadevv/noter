@@ -25,6 +25,7 @@ const ja: Messages = {
     hoursAgo: '{count} 時間前',
     daysAgo: '{count} 日前',
     back: '戻る',
+    imageNote: '画像',
   },
 
   sidebar: {
@@ -56,6 +57,21 @@ const ja: Messages = {
     defaultFolderName: '新しいフォルダ',
     encryptedFolder: '暗号化されたフォルダ',
     rename: '名前を変更',
+    folders: 'フォルダー',
+    folderName: 'フォルダー名',
+    deleteEncryptedTitle: '「{name}」を完全に削除しますか？',
+    deleteEncryptedBody: {
+      other:
+        'このフォルダーは暗号化されており、中身を開けるのはそのパスフレーズだけです。中の {count} 件のノートはゴミ箱に残せず、今すぐ削除されます。残すには、先に暗号化を解除してください。',
+    },
+    deleteMixedTitle: '「{name}」を中身ごと削除しますか？',
+    deleteMixedLost: {
+      other:
+        '中の暗号化されたフォルダーに {count} 件のノートがあります。開けるのはそのフォルダーのパスフレーズだけなので、ゴミ箱に残せず、今すぐ削除されます。残すには、先に暗号化を解除してください。',
+    },
+    deleteMixedTrashed: {
+      other: 'ほかの {count} 件のノートはゴミ箱へ移動します。',
+    },
   },
 
   list: {
@@ -81,6 +97,31 @@ const ja: Messages = {
     restoreSelected: '選択したノートを復元',
     deleteSelectedForever: '選択したノートを完全に削除',
     noFolder: 'すべてのノート（フォルダなし）',
+    viewOptions: '並べ替えと絞り込み',
+    clearFilters: '絞り込みを解除',
+    removeFilter: '絞り込みを外す：{filter}',
+    noneMatchFilters: 'この条件に合うノートはありません。',
+    sort: {
+      updated: '更新日',
+      created: '作成日',
+      title: 'タイトル',
+      newest: '新しい順',
+      oldest: '古い順',
+      az: 'A から Z',
+      za: 'Z から A',
+    },
+    filter: {
+      pinned: 'ピン留め',
+      tasks: '未完了のタスクあり',
+      images: '画像あり',
+      since: '更新時期',
+    },
+    since: {
+      0: 'すべての期間',
+      1: '今日更新',
+      7: '過去7日間',
+      30: '過去30日間',
+    },
   },
 
   note: {
@@ -113,6 +154,12 @@ const ja: Messages = {
     lockedHint: 'ロック中 - 鍵をタップすると編集できます',
     lockedToast: 'ノートをロックしました。誤って変更されません。',
     unlockedToast: 'ノートのロックを解除しました。',
+    image: {
+      remove: '画像を削除',
+      removed: '画像を削除しました。',
+    },
+    focus: '集中モード',
+    exitFocus: '集中モードを終了',
   },
 
   board: {
@@ -377,7 +424,7 @@ const ja: Messages = {
       enable: '通知を表示',
       enableHint: 'タイマーが鳴ったときや服用時間になったとき。',
       web: 'ブラウザでは、Noter が開いている間（バックグラウンドのタブでも）リマインダーが表示されます。タブを閉じると鳴りません。確実に届くリマインダーにはスマホにアプリをインストールしてください。',
-      desktop: 'デスクトップでは、Noter の実行中はウィンドウを最小化していてもリマインダーが鳴ります。',
+      desktop: 'デスクトップでは、最小化中やトレイにあるときも、Noter の実行中はリマインダーが鳴ります。',
       android: 'Android ではリマインダーをシステムに登録するため、Noter を閉じていても届きます。',
       denied: '通知は許可されませんでした。',
       granted: '通知は許可されています。',
@@ -461,6 +508,24 @@ const ja: Messages = {
         habits: '習慣',
       },
     },
+    desktop: {
+      title: 'このパソコンで',
+      autostart: 'パソコンの起動時に開始',
+      autostartHint: 'ウィンドウを出さずにトレイで起動し、アラームとリマインダーが使える状態になります。',
+      autostartBlocked:
+        'Windows 側でオフになっています。タスク マネージャー → スタートアップ アプリでオンにしてください。',
+      autostartFailed: 'システムが変更を許可しませんでした。',
+      closeToTray: 'ウィンドウを閉じてもトレイで動作を続ける',
+      closeToTrayHint:
+        'アラームとリマインダーは動き続けます。完全に終了するには、トレイのアイコンを右クリックします。',
+      trayOpen: 'Noter を開く',
+      trayQuit: '終了',
+      trayTitle: 'Noter はトレイに残ります',
+      trayBody:
+        'ウィンドウは閉じますが、アラームとリマインダーは動き続けます。時計の近くのアイコンをクリックすると戻り、右クリックで終了できます。設定 → 一般で変更できます。',
+      trayOk: 'わかりました',
+      web: 'パソコンの起動時に開始するには、Noter をアプリとしてインストールし、chrome://apps または edge://apps でログイン時の起動をオンにします。',
+    },
   },
 
   theme: {
@@ -513,8 +578,7 @@ const ja: Messages = {
     title: 'フォルダの外観',
     icon: 'アイコン',
     accent: 'アクセント',
-    accentHint:
-      'そのフォルダにいる間だけ、フォルダのアクセント色が画面に反映されます。テーマ自体は変わりません。',
+    accentHint: 'フォルダー、その一覧とノートがこの色になります。アプリのほかの部分はテーマのままです。',
     noAccent: 'アクセントなし',
   },
 
@@ -654,6 +718,9 @@ const ja: Messages = {
     folderLocked: '先にフォルダのロックを解除してください。',
     backupNeedsPassphrase: '暗号化バックアップにはパスフレーズが必要です。設定から実行してください。',
     secretsSkipped: 'このバックアップの金庫項目は別の金庫のもののため、インポートされませんでした。',
+    noteUnfiled: 'ノートをフォルダーから出しました。',
+    folderMoved: 'フォルダーを移動しました。',
+    notSaved: '保存できませんでした。端末の空き容量を確認してください。',
   },
 
   menu: {
@@ -898,6 +965,8 @@ const ja: Messages = {
     minutes: '分',
     seconds: '秒',
     deletePresetTitle: '「{label}」を削除しますか？',
+    stopAll: 'すべて停止',
+    stopForGood: '停止して繰り返さない',
   },
 
   sounds: {
@@ -1010,6 +1079,31 @@ const ja: Messages = {
       },
       anyway: 'それでも記録する',
       cancel: '記録しない',
+    },
+    takenToday: '今日服用済み {times}',
+    loggedSkip: '{name}：今回の服用をスキップしました',
+    history: {
+      title: '履歴',
+      all: 'すべての薬',
+      medication: '薬',
+      view: '表示',
+      month: '月',
+      year: '年',
+      previous: '前へ',
+      next: '次へ',
+      adherence: '服薬率',
+      streak: '飲み忘れなし',
+      days: { other: '{count} 日' },
+      taken: '服用',
+      missed: '飲み忘れ',
+      skipped: 'スキップ',
+      full: '完了',
+      partial: '一部のみ',
+      nothing: 'この日の記録はありません。',
+      add: '服用を追加',
+      tookIt: '服用した',
+      editTime: '時刻を変更',
+      notTaken: '飲み忘れ',
     },
   },
 

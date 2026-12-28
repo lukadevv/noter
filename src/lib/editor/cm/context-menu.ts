@@ -2,6 +2,7 @@ import { EditorView } from '@codemirror/view'
 import { menu } from '$lib/stores/menu.svelte'
 import { t } from '$lib/i18n/index.svelte'
 import type { MenuItem } from '$lib/ui-types'
+import { imageMenuItems } from './images'
 import { INSERTABLE, insertAtCursor, type InsertOptions } from './insert'
 
 function selectedText(view: EditorView): string {
@@ -80,7 +81,15 @@ export function editorMenuItems(view: EditorView, options: InsertOptions): MenuI
 export function editorContextMenu(options: InsertOptions) {
   return EditorView.domEventHandlers({
     contextmenu(event, view) {
-      if (event.shiftKey || view.state.readOnly) return false
+      if (event.shiftKey) return false
+      // An image has its own actions, a locked note's included, and by touch too.
+      const image = event.target instanceof Element ? event.target.closest('.cm-inline-image') : null
+      if (image instanceof HTMLElement) {
+        event.preventDefault()
+        menu.open(imageMenuItems(view, image), { x: event.clientX, y: event.clientY })
+        return true
+      }
+      if (view.state.readOnly) return false
       if ((event as PointerEvent).pointerType === 'touch') return false
       // Keyboard-triggered events (Shift+F10, Menu key) report (0, 0): anchor to the cursor.
       const fromKeyboard = event.clientX === 0 && event.clientY === 0

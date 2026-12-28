@@ -9,9 +9,9 @@ import {
   FolderLockedError,
   decryptFolder,
   encryptFolder,
-  finishNoteMove,
   keyring,
   moveFolderWithNotes,
+  moveNotes,
   planNoteMove,
   revealInFolder,
   revealNote,
@@ -74,8 +74,7 @@ describe('folder encryption', () => {
     const inPlan = await planNoteMove(note, secret.id)
     expect(inPlan?.patch.encrypted).toBe(1)
     expect(isEncrypted(inPlan!.patch.body!)).toBe(true)
-    await notesRepo.moveNote(note.id, secret.id, null, null, inPlan!.patch)
-    await finishNoteMove(inPlan)
+    await moveNotes([{ id: note.id, folderId: secret.id }])
 
     const moved = (await notesRepo.getNote(note.id))!
     expect((await revealNote(moved))?.body).toBe('hello #tag')
@@ -95,6 +94,99 @@ describe('folder encryption', () => {
     const sealed = (await notesRepo.getNote(note.id))!
 
     expect(await planNoteMove(sealed, inner.id)).toBeNull()
+  })
+
+  it('never writes plain text over an encrypted note', async () => {
+    const secret = await foldersRepo.createFolder({ name: 'Secret' })
+    const note = await notesRepo.createNote({ folderId: secret.id, body: 'private' })
+    await encryptFolder(secret.id, PASS)
+    const text = { title: 'oops', body: 'private and more', tags: ['x'] }
+
+    expect(await notesRepo.writePlainText(note.id, text)).toBe(false)
+    expect((await revealNote((await notesRepo.getNote(note.id))!))?.body).toBe('private')
+
+    const open = await notesRepo.createNote({ body: 'public' })
+    expect(await notesRepo.writePlainText(open.id, text)).toBe(true)
+    expect(await notesRepo.getNote(open.id)).toMatchObject(text)
+  })
+
+  it('seals again a note that was marked as encrypted but saved in the clear', async () => {
+    const secret = await foldersRepo.createFolder({ name: 'Secret' })
+    const note = await notesRepo.createNote({ folderId: secret.id, title: 'Plan', body: 'first' })
+    await encryptFolder(secret.id, PASS)
+    // What editing an archived note used to leave behind, history included.
+    await db.notes.update(note.id, {
+      title: 'Plan',
+      body: `first, then more #tag ![[img:${IMG}]]`,
+      tags: ['tag'],
+      archivedAt: 5,
+      updatedAt: 1000,
+    })
+    await db.versions.add({ id: 'v9', noteId: note.id, title: 'Plan', body: 'first', createdAt: 1 })
+    expect(await revealNote((await notesRepo.getNote(note.id))!)).toBeNull()
+
+    keyring.lock(secret.id)
+    await keyring.unlock(secret.id, PASS)
+
+    const stored = (await notesRepo.getNote(note.id))!
+    expect(isEncrypted(stored.body) && isEncrypted(stored.title)).toBe(true)
+    expect(stored).toMatchObject({
+      encrypted: 1,
+      tags: [],
+      assetRefs: [IMG],
+      archivedAt: 5,
+      updatedAt: 1000,
+    })
+    expect(await revealNote(stored)).toEqual({
+      title: 'Plan',
+      body: `first, then more #tag ![[img:${IMG}]]`,
+    })
+    expect(isEncrypted((await db.versions.get('v9'))!.body)).toBe(true)
+  })
+})
+
+describe('moving several notes', () => {
+  beforeEach(async () => {
+    await useFreshDb('noter-move-notes')
+    keyring.lockAll()
+  })
+
+  it('moves them all, and hands back the way to undo it', async () => {
+    const [from, to] = [
+      await foldersRepo.createFolder({ name: 'From' }),
+      await foldersRepo.createFolder({ name: 'To' }),
+    ]
+    const filed = await notesRepo.createNote({ folderId: from.id })
+    const loose = await notesRepo.createNote({})
+    const archived = await notesRepo.createNote({ folderId: from.id })
+    await notesRepo.setNoteFlags(archived.id, { archivedAt: 7 })
+    const there = await notesRepo.createNote({ folderId: to.id })
+    const ids = [filed, loose, archived, there].map((n) => n.id)
+    const folders = async () => (await db.notes.bulkGet(ids)).map((n) => n!.folderId)
+
+    const back = await moveNotes(ids.map((id) => ({ id, folderId: to.id })))
+    expect(await folders()).toEqual([to.id, to.id, to.id, to.id])
+    expect((await db.notes.get(archived.id))!.archivedAt).toBe(7)
+    // The one that was already there has nothing to undo.
+    expect(back).toHaveLength(3)
+
+    await moveNotes(back)
+    expect(await folders()).toEqual([from.id, ROOT, from.id, to.id])
+  })
+
+  it('moves none when one of them is behind a locked folder', async () => {
+    const secret = await foldersRepo.createFolder({ name: 'Secret' })
+    const to = await foldersRepo.createFolder({ name: 'To' })
+    const open = await notesRepo.createNote({ body: 'open' })
+    const sealed = await notesRepo.createNote({ folderId: secret.id, body: 'sealed' })
+    await encryptFolder(secret.id, PASS)
+    keyring.lock(secret.id)
+
+    await expect(
+      moveNotes([open.id, sealed.id].map((id) => ({ id, folderId: to.id }))),
+    ).rejects.toBeInstanceOf(FolderLockedError)
+    expect((await db.notes.get(open.id))!.folderId).toBe(ROOT)
+    expect((await db.notes.get(sealed.id))!.folderId).toBe(secret.id)
   })
 })
 

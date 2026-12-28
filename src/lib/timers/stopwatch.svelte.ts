@@ -8,7 +8,9 @@ import { elapsed, EMPTY_STOPWATCH, withoutLap } from './stopwatch'
  * timers: a reload, another tab or a sleeping laptop keeps it counting.
  */
 class StopwatchStore {
-  watch = $state<Stopwatch>(EMPTY_STOPWATCH)
+  // Raw: it is always replaced whole, and what is stored must be a plain object -
+  // IndexedDB refuses the proxy that `$state` would wrap the laps in.
+  watch = $state.raw<Stopwatch>(EMPTY_STOPWATCH)
   #sub: Subscription | null = null
 
   running: boolean = $derived(this.watch.startedAt > 0)

@@ -39,6 +39,7 @@ export const en = {
     hoursAgo: '{count}h ago',
     daysAgo: '{count}d ago',
     back: 'Back',
+    imageNote: 'Image',
   },
 
   sidebar: {
@@ -69,6 +70,24 @@ export const en = {
     defaultFolderName: 'New folder',
     encryptedFolder: 'Encrypted folder',
     rename: 'Rename',
+    folders: 'Folders',
+    folderName: 'Folder name',
+    deleteEncryptedTitle: 'Delete “{name}” for good?',
+    deleteEncryptedBody: plural({
+      one: 'This folder is encrypted and only its passphrase opens what is inside, so its {count} note cannot wait in the trash: it is deleted now. To keep it, remove the encryption first.',
+      other:
+        'This folder is encrypted and only its passphrase opens what is inside, so its {count} notes cannot wait in the trash: they are deleted now. To keep them, remove the encryption first.',
+    }),
+    deleteMixedTitle: 'Delete “{name}” and everything in it?',
+    deleteMixedLost: plural({
+      one: 'Inside it, {count} note is in an encrypted folder. Only that folder’s passphrase opens it, so it cannot wait in the trash: it is deleted now. To keep it, remove the encryption first.',
+      other:
+        'Inside it, {count} notes are in encrypted folders. Only the passphrase of those folders opens them, so they cannot wait in the trash: they are deleted now. To keep them, remove the encryption first.',
+    }),
+    deleteMixedTrashed: plural({
+      one: '{count} more note goes to the trash.',
+      other: '{count} more notes go to the trash.',
+    }),
   },
 
   list: {
@@ -94,6 +113,31 @@ export const en = {
     restoreSelected: 'Restore selected notes',
     deleteSelectedForever: 'Delete selected notes permanently',
     noFolder: 'All notes (no folder)',
+    viewOptions: 'Sort and filter',
+    clearFilters: 'Clear filters',
+    removeFilter: 'Remove filter: {filter}',
+    noneMatchFilters: 'No notes match these filters.',
+    sort: {
+      updated: 'Last modified',
+      created: 'Date created',
+      title: 'Title',
+      newest: 'Newest first',
+      oldest: 'Oldest first',
+      az: 'A to Z',
+      za: 'Z to A',
+    },
+    filter: {
+      pinned: 'Pinned',
+      tasks: 'With open tasks',
+      images: 'With images',
+      since: 'Modified',
+    },
+    since: {
+      0: 'Any time',
+      1: 'Modified today',
+      7: 'Last 7 days',
+      30: 'Last 30 days',
+    },
   },
 
   note: {
@@ -126,6 +170,12 @@ export const en = {
     lockedHint: 'Locked - tap the padlock to edit',
     lockedToast: 'Note locked, so it can’t be changed by accident.',
     unlockedToast: 'Note unlocked for editing.',
+    image: {
+      remove: 'Remove image',
+      removed: 'Image removed.',
+    },
+    focus: 'Focus mode',
+    exitFocus: 'Exit focus mode',
   },
 
   board: {
@@ -381,7 +431,8 @@ export const en = {
       enable: 'Show notifications',
       enableHint: 'When a timer rings or a dose is due.',
       web: 'In a browser, reminders appear while Noter is open, even in a background tab. Nothing can ring once the tab is closed - install the app on your phone for reminders that always arrive.',
-      desktop: 'On the desktop, reminders ring while Noter is running, even when the window is minimised.',
+      desktop:
+        'On the desktop, reminders ring while Noter is running, even minimised or closed to the tray.',
       android: 'On Android, reminders are handed to the system, so they arrive even when Noter is closed.',
       denied: 'Notifications were not allowed.',
       granted: 'Notifications are allowed.',
@@ -462,6 +513,23 @@ export const en = {
         vault: 'Vault',
       },
     },
+    desktop: {
+      title: 'On this computer',
+      autostart: 'Start with the computer',
+      autostartHint: 'Noter opens in the tray, without its window, so alarms and reminders are ready.',
+      autostartBlocked: 'Windows has it turned off. Turn it on in Task Manager → Startup apps.',
+      autostartFailed: 'The system did not allow the change.',
+      closeToTray: 'Keep running when the window is closed',
+      closeToTrayHint:
+        'Alarms and reminders keep working. To close Noter completely, right-click its tray icon.',
+      trayOpen: 'Open Noter',
+      trayQuit: 'Quit',
+      trayTitle: 'Noter stays in the tray',
+      trayBody:
+        'The window closes, but alarms and reminders keep working. Click the icon near the clock to come back, or right-click it to quit. You can change this in Settings → General.',
+      trayOk: 'Got it',
+      web: 'To start it with the computer, install Noter as an app, open chrome://apps or edge://apps and turn on starting it when you sign in.',
+    },
   },
 
   theme: {
@@ -512,7 +580,7 @@ export const en = {
     icon: 'Icon',
     accent: 'Accent',
     accentHint:
-      'The folder’s accent tints the interface while you are inside it, without changing your theme.',
+      'The folder, its list and its notes take this colour. The rest of the app keeps your theme.',
     noAccent: 'No accent',
   },
 
@@ -657,6 +725,9 @@ export const en = {
     folderLocked: 'Unlock the folder first.',
     backupNeedsPassphrase: 'The encrypted backup needs its passphrase - run it from Settings.',
     secretsSkipped: 'Vault entries in this backup belong to another vault and were not imported.',
+    noteUnfiled: 'Note taken out of its folder.',
+    folderMoved: 'Folder moved.',
+    notSaved: 'This could not be saved. Check the free space on your device.',
   },
 
   menu: {
@@ -867,6 +938,8 @@ export const en = {
     minutes: 'Minutes',
     seconds: 'Seconds',
     deletePresetTitle: 'Delete “{label}”?',
+    stopAll: 'Stop all',
+    stopForGood: 'Stop and don’t repeat',
   },
   pomodoro: {
     title: 'Pomodoro',
@@ -1149,6 +1222,31 @@ export const en = {
       cancel: 'Don’t log',
     },
     notifyBodyPlain: 'Open Noter and tap Taken.',
+    takenToday: 'Taken today {times}',
+    loggedSkip: '{name}: dose skipped',
+    history: {
+      title: 'History',
+      all: 'All medication',
+      medication: 'Medication',
+      view: 'View',
+      month: 'Month',
+      year: 'Year',
+      previous: 'Previous',
+      next: 'Next',
+      adherence: 'Adherence',
+      streak: 'Without missing',
+      days: plural({ one: '{count} day', other: '{count} days' }),
+      taken: 'Taken',
+      missed: 'Missed',
+      skipped: 'Skipped',
+      full: 'Complete',
+      partial: 'Incomplete',
+      nothing: 'Nothing logged this day.',
+      add: 'Add a dose',
+      tookIt: 'I took it',
+      editTime: 'Change the time',
+      notTaken: 'missed',
+    },
   },
   vault: {
     setupTitle: 'Set up your vault',

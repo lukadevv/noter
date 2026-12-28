@@ -21,7 +21,7 @@ export const SETTINGS_SECTIONS: SettingsSectionEntry[] = [
     id: 'general',
     icon: 'settings',
     label: 'settings.sections.general',
-    keywords: ['settings.language', 'settings.startSection'],
+    keywords: ['settings.language', 'settings.startSection', 'settings.desktop.autostart'],
     load: () => import('./General.svelte'),
   },
   {

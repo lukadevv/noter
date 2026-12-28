@@ -7,6 +7,7 @@ import { pickImages } from '$lib/images/insert'
 import { todayKey } from '$lib/db/repo/daily'
 import { addDays } from '$lib/utils/dates'
 import { goTo } from '$lib/nav'
+import { trashWithUndo } from '$lib/menus/note'
 import { navigate } from '../routes/router'
 import { vaultStatus } from '$lib/secrets/status.svelte'
 import { t } from '$lib/i18n/index.svelte'
@@ -31,6 +32,8 @@ export interface Action {
  */
 export function buildActions(open: { settings: () => void; daily: () => void }): Action[] {
   const current = () => notes.activeNote
+  /** The open note, unless it is in the trash, where nothing about it changes. */
+  const live = () => (notes.activeNote?.deletedAt === 0 ? notes.activeNote : null)
 
   const actions: Action[] = [
     {
@@ -73,14 +76,14 @@ export function buildActions(open: { settings: () => void; daily: () => void }):
       label: t('actions.addImages'),
       icon: 'image',
       group: 'Note',
-      available: () => current() !== null,
+      available: () => live() !== null && live()!.editLock !== 1,
       run: async () => {
-        const note = current()
-        if (!note) return
+        const id = live()?.id
+        if (!id) return
         const snippets = await pickImages()
-        if (snippets.length === 0) return
-        const trimmed = note.body.replace(/\s+$/, '')
-        notes.editBody(note.id, `${trimmed}${trimmed ? '\n\n' : ''}${snippets.join('\n')}`, note.title)
+        if (snippets.length > 0 && !(await notes.appendTo(id, snippets))) {
+          ui.toast(t('toast.folderLocked'), 'warn')
+        }
       },
     },
     {
@@ -88,7 +91,7 @@ export function buildActions(open: { settings: () => void; daily: () => void }):
       label: t('actions.togglePin'),
       icon: 'pin',
       group: 'Note',
-      available: () => current() !== null,
+      available: () => live() !== null,
       run: () => {
         const note = current()
         if (note) void notes.togglePin(note.id)
@@ -110,7 +113,7 @@ export function buildActions(open: { settings: () => void; daily: () => void }):
       label: t('actions.asTemplate'),
       icon: 'copy',
       group: 'Note',
-      available: () => current() !== null,
+      available: () => live() !== null,
       run: () => {
         const note = current()
         if (!note) return
@@ -126,12 +129,19 @@ export function buildActions(open: { settings: () => void; daily: () => void }):
       available: () => current() !== null && current()!.deletedAt === 0,
       run: () => {
         const note = current()
-        if (!note) return
-        void notes.trash(note.id)
-        ui.toast(t('toast.movedToTrash'), 'info', {
-          label: t('toast.undo'),
-          run: () => void notes.restore(note.id),
-        })
+        if (note) void trashWithUndo(note.id)
+      },
+    },
+    {
+      id: 'note.focus',
+      label: t(ui.focusMode ? 'note.exitFocus' : 'note.focus'),
+      hint: 'Mod+Shift+F',
+      icon: ui.focusMode ? 'minimize-2' : 'maximize-2',
+      group: 'View',
+      available: () => !ui.narrow && current() !== null,
+      run: () => {
+        ui.section = 'notes'
+        ui.focusMode = !ui.focusMode
       },
     },
     {
@@ -139,21 +149,21 @@ export function buildActions(open: { settings: () => void; daily: () => void }):
       label: t('actions.goAll'),
       icon: 'file-text',
       group: 'Go',
-      run: () => notes.setScope({ kind: 'folder', id: null }),
+      run: () => notes.browse({ kind: 'folder', id: null }),
     },
     {
       id: 'go.archive',
       label: t('actions.goArchive'),
       icon: 'archive',
       group: 'Go',
-      run: () => notes.setScope({ kind: 'archive' }),
+      run: () => notes.browse({ kind: 'archive' }),
     },
     {
       id: 'go.trash',
       label: t('actions.goTrash'),
       icon: 'trash',
       group: 'Go',
-      run: () => notes.setScope({ kind: 'trash' }),
+      run: () => notes.browse({ kind: 'trash' }),
     },
     {
       id: 'trash.empty',

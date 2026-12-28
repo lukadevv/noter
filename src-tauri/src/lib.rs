@@ -1,5 +1,8 @@
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 
+#[cfg(desktop)]
+mod desktop;
+
 /// Writes an exported file to a path the user picked in the save dialog.
 ///
 /// The webview has no download manager behind an `<a download>` link, so
@@ -102,13 +105,25 @@ fn open_release_page(url: String) -> Result<(), String> {
 /// is false. Tauri otherwise intercepts dropped files itself and never lets the
 /// events reach the page, which is where this app expects images to land.
 ///
-/// `additionalBrowserArgs` (Windows) turns off WebView2's background timer
-/// throttling, so a timer still rings on time while the window is minimised
-/// or covered. Setting it replaces Tauri's own defaults, which is why the
-/// first `--disable-features` flag repeats them.
+/// `visible` is false because `desktop::setup` shows the window, or leaves it
+/// in the tray when the app started with the computer.
+///
+/// `backgroundThrottling` (macOS) and `additionalBrowserArgs` (Windows) turn off
+/// the throttling of hidden windows, so a timer still rings on time from the
+/// tray. Setting the latter replaces Tauri's own defaults, which is why the
+/// first flag repeats them, and so does the last: without it an alarm stays
+/// silent until something in the window has been clicked.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    // First of all plugins: a second copy must hand over before it does anything.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        desktop::on_second_instance(app, &args)
+    }));
+
+    let builder = builder
         .plugin(tauri_plugin_dialog::init())
         // Timer and medication reminders are shown as system notifications.
         .plugin(tauri_plugin_notification::init());
@@ -120,10 +135,43 @@ pub fn run() {
     #[cfg(desktop)]
     let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init());
+        .plugin(tauri_plugin_process::init())
+        .setup(|app| Ok(desktop::setup(app)?))
+        .on_window_event(desktop::on_window_event);
+
+    // On Linux the app writes its own login item, see desktop.rs.
+    #[cfg(all(desktop, not(target_os = "linux")))]
+    let builder = builder.plugin(tauri_plugin_autostart::init(
+        tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+        Some(vec![desktop::AUTOSTARTED]),
+    ));
 
     builder
-        .invoke_handler(tauri::generate_handler![write_export, install_kind, open_release_page, store_notify])
-        .run(tauri::generate_context!())
-        .expect("Noter failed to start");
+        .invoke_handler(tauri::generate_handler![
+            write_export,
+            install_kind,
+            open_release_page,
+            store_notify,
+            #[cfg(desktop)]
+            desktop::configure_shell,
+            #[cfg(desktop)]
+            desktop::hide_to_tray,
+            #[cfg(desktop)]
+            desktop::quit_now,
+            #[cfg(desktop)]
+            desktop::show_next_start,
+            #[cfg(desktop)]
+            desktop::reveal_for_alarm,
+            #[cfg(desktop)]
+            desktop::autostart
+        ])
+        .build(tauri::generate_context!())
+        .expect("Noter failed to start")
+        .run(|_app, _event| {
+            // Clicking the Dock icon with the window closed to the menu bar.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                desktop::reveal(_app);
+            }
+        });
 }

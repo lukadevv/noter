@@ -10,6 +10,7 @@
   import type { MenuItem } from '$lib/ui-types'
   import { addDays, parseDayKey } from '$lib/utils/dates'
   import { weekStart } from '$lib/stats/home'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
@@ -50,7 +51,7 @@
     if (s.kind === 'perWeek') return t('habits.perWeekShort', { count: s.times })
     const names = [1, 2, 3, 4, 5, 6, 0]
       .filter((d) => s.days.includes(d))
-      .map((d) => new Date(2026, 8, 27 + d).toLocaleDateString([], { weekday: 'short' }))
+      .map((d) => new Date(2026, 8, 27 + d).toLocaleDateString(dateLocale(), { weekday: 'short' }))
     return names.join(' · ')
   })
 
@@ -91,7 +92,11 @@
   }
 
   const dayLabel = (day: string) =>
-    parseDayKey(day)?.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) ?? day
+    parseDayKey(day)?.toLocaleDateString(dateLocale(), {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }) ?? day
 </script>
 
 <article
@@ -133,7 +138,7 @@
           aria-label="{dayLabel(day)}: {ok ? t('habits.done') : t('habits.notDone')}"
           onclick={() => void habits.toggleDay(habit, day)}
         >
-          {parseDayKey(day)?.toLocaleDateString([], { weekday: 'narrow' })}
+          {parseDayKey(day)?.toLocaleDateString(dateLocale(), { weekday: 'narrow' })}
         </button>
       {/each}
     </div>

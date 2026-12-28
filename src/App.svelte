@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import NotesShell from '$components/shell/NotesShell.svelte'
   import NavRail from '$components/shell/NavRail.svelte'
   import BottomBar from '$components/shell/BottomBar.svelte'
   import Skeleton from '$components/ui/Skeleton.svelte'
   import Toasts from '$components/Toasts.svelte'
-  import Lightbox from '$components/Lightbox.svelte'
   import Lazy from '$components/Lazy.svelte'
   import ContextMenu from '$components/ContextMenu.svelte'
   import { dialogs } from '$lib/stores/dialogs.svelte'
+  import { lightbox } from '$lib/stores/lightbox.svelte'
   import { confirm } from '$lib/stores/confirm.svelte'
   import { alerts } from '$lib/stores/alerts.svelte'
   import { notes } from '$lib/stores/notes.svelte'
@@ -16,25 +17,23 @@
   import { ui } from '$lib/stores/ui.svelte'
   import { initUiSounds, uiSound } from '$lib/audio/ui-sounds'
   import {
-    ALL_NOTES,
     currentRoute,
+    navigate,
     onRouteChange,
     replaceRoute,
     sectionOf,
     type Route,
   } from './routes/router'
-  import { goTo, openNote, openSettings } from '$lib/nav'
+  import { goTo, lastNotesRoute, openNote, openSettings, rememberNotes } from '$lib/nav'
+  import { keepScroll } from '$lib/ui/keep-scroll'
   import { snapshot } from '$lib/db/repo/versions'
   import { purgeExpiredTrash } from '$lib/db/repo/notes'
   import * as notesRepo from '$lib/db/repo/notes'
-  import { purgeOrphanAssets, referencedAssetIds } from '$lib/db/repo/assets'
+  import { purgeOrphanAssets } from '$lib/db/repo/assets'
   import { requestPersistence } from '$lib/db/db'
-  import { lightbox } from '$lib/stores/lightbox.svelte'
+  import { isTauri } from '$lib/platform/native'
   import { todayKey } from '$lib/db/repo/daily'
   import { t } from '$lib/i18n/index.svelte'
-  import { ACCENT_KEYS, applyTokens, clearTokens } from '$lib/theme/apply'
-  import { deriveAccentTokens } from '$lib/theme/tokens'
-  import { hexToOklch } from '$lib/theme/oklch'
   import { FolderLockedError } from '$lib/crypto/keyring.svelte'
 
   let paletteOpen = $state(false)
@@ -112,7 +111,8 @@
       : [],
   )
 
-  $effect(() => {
+  // Once, whatever it reads: an effect would start the app over when any of it changes.
+  onMount(() => {
     const stopLive = notes.start()
     const stopViewport = ui.watchViewport()
     const stopRoute = onRouteChange(applyRoute)
@@ -121,14 +121,19 @@
     // Opening the app with no address shows the start section the user chose.
     // Settings are loaded first so that choice is known before the first route.
     void theme.load().then(() => {
-      if (!location.hash && theme.settings.startSection === 'notes') replaceRoute(ALL_NOTES)
+      if (isTauri()) void import('$lib/platform/desktop.svelte').then(({ desktop }) => desktop.start())
+      if (!location.hash && theme.settings.startSection === 'notes') replaceRoute(lastNotesRoute())
       applyRoute(currentRoute())
     })
     applyRoute(currentRoute())
     void requestPersistence()
     // Timers ring from any section, so their engine starts with the app - but
     // at idle, after the first paint, and from its own chunk.
-    const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 800))
+    // The limit is for a window that starts in the tray, which is never idle.
+    const idle = (fn: () => void) =>
+      'requestIdleCallback' in window
+        ? window.requestIdleCallback(fn, { timeout: 3000 })
+        : setTimeout(fn, 800)
     idle(() => {
       void import('$lib/timers/store.svelte').then(({ timers }) => {
         timers.start()
@@ -221,42 +226,13 @@
     // Only while the notes are on screen: elsewhere this would drag the
     // address back to a notes route and throw the user out of their section.
     if (applyingRoute || sharedPayload || ui.section !== 'notes') return
-    switch (scope.kind) {
-      case 'folder':
-        replaceRoute({ kind: 'notes', folderId: scope.id, noteId })
-        break
-      case 'tag':
-        replaceRoute({ kind: 'tag', tag: scope.tag, noteId })
-        break
-      case 'smart':
-        replaceRoute({ kind: 'smart', id: scope.id, noteId })
-        break
-      case 'search':
-        replaceRoute({ kind: 'search', query: scope.query, noteId })
-        break
-      default:
-        replaceRoute({ kind: scope.kind, noteId })
-    }
-  })
-
-  /**
-   * A folder with its own accent tints the interface while you are inside it,
-   * which means in Notes: the other sections keep the theme's accent, even
-   * though the folder is still the active one when you leave. Only the accent family is overridden, so surfaces and text still come from
-   * the active theme and contrast stays predictable.
-   */
-  $effect(() => {
-    const color = ui.section === 'notes' ? (notes.activeFolder?.color ?? null) : null
-    const root = document.documentElement
-    if (!color) {
-      clearTokens(ACCENT_KEYS, root)
-      return
-    }
-    const parsed = hexToOklch(color)
-    if (!parsed) return
-    const mode = theme.tokens['color-scheme'] === 'light' ? 'light' : 'dark'
-    applyTokens(deriveAccentTokens(parsed, mode), root)
-    return () => clearTokens(ACCENT_KEYS, root)
+    const route: Route =
+      scope.kind === 'folder' ? { kind: 'notes', folderId: scope.id, noteId } : { ...scope, noteId }
+    rememberNotes(route)
+    // Moving around the notes rewrites one history entry; arriving from another
+    // section adds one, so Back leads there again.
+    if (sectionOf(currentRoute()) === 'notes') replaceRoute(route)
+    else navigate(route)
   })
 
   /** Nothing may be lost on tab switch, navigation away or app close. */
@@ -266,19 +242,6 @@
     // completes, which is why all three are wired up.
     void notes.flushPending()
     theme.flush()
-  }
-
-  /**
-   * Images rendered inside the editor are CodeMirror widgets, outside Svelte's
-   * tree, so their clicks are caught here rather than by a component handler.
-   */
-  function onImageClick(event: MouseEvent) {
-    const target = event.target
-    if (!(target instanceof HTMLImageElement)) return
-    const assetId = target.dataset.asset
-    if (!assetId || !target.closest('.cm-editor')) return
-    const body = notes.activeNote?.body ?? ''
-    lightbox.show(referencedAssetIds(body), assetId)
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -305,6 +268,13 @@
       theme.update({ sidebarCollapsed: !theme.settings.sidebarCollapsed })
       return
     }
+    if (meta && event.shiftKey && key === 'f') {
+      // Only where it means something; anywhere else the browser keeps the keys.
+      if (ui.section !== 'notes' || ui.narrow || !notes.activeNote) return
+      event.preventDefault()
+      ui.focusMode = !ui.focusMode
+      return
+    }
     if (meta && !event.shiftKey && !event.altKey && /^[1-9]$/.test(event.key)) {
       const entry = SECTIONS[Number(event.key) - 1]
       if (entry) {
@@ -322,13 +292,18 @@
       event.preventDefault()
       void notes.openScratchpad().then((note) => {
         notes.select(note.id)
-        goTo('notes')
         if (ui.narrow) ui.showPane('note')
       })
       return
     }
-    if (event.key === 'Escape' && paletteOpen) paletteOpen = false
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    if (paletteOpen) paletteOpen = false
+    // Escape belongs to whatever is open on top first.
+    else if (ui.focusMode && ui.section === 'notes' && !document.querySelector(OVERLAYS))
+      ui.focusMode = false
   }
+
+  const OVERLAYS = '[role="dialog"], [role="alertdialog"], [role="menu"]'
 
   /** New notes always land in the notes section, wherever they were started from. */
   async function newNote() {
@@ -339,7 +314,6 @@
 
 <svelte:window
   onkeydown={onKeydown}
-  onclick={onImageClick}
   onbeforeunload={flushAll}
   onpagehide={flushAll}
   onvisibilitychange={() => {
@@ -351,6 +325,10 @@
     if (event.reason instanceof FolderLockedError) {
       event.preventDefault()
       ui.toast(t('toast.folderLocked'), 'warn')
+    } else if (/QuotaExceeded|DataClone/.test(`${event.reason?.name} ${event.reason?.inner?.name}`)) {
+      // The database turned a write down. What is on screen is not stored, and
+      // nobody would find out until it was gone.
+      ui.toast(t('toast.notSaved'), 'warn')
     }
   }}
 />
@@ -373,7 +351,7 @@
 
       {#key ui.section}
         {#if ui.section !== 'notes'}
-          <div class="section section--scroll">
+          <div class="section section--scroll" use:keepScroll={ui.section}>
             {#if ui.section === 'home'}
               <Lazy
                 load={() => import('$components/sections/Home.svelte')}
@@ -458,7 +436,9 @@
 {/if}
 
 <ContextMenu />
-<Lightbox />
+{#if lightbox.open}
+  <Lazy load={() => import('$components/Lightbox.svelte')} />
+{/if}
 <Toasts />
 
 <style>

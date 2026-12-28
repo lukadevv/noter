@@ -1,4 +1,4 @@
-import { liveQuery, type Subscription } from 'dexie'
+import Dexie, { liveQuery, type Subscription } from 'dexie'
 import { db } from '$lib/db/db'
 import type { Dose, Med } from '$lib/db/schema'
 import { uuid } from '$lib/utils/uuid'
@@ -10,7 +10,7 @@ import { alarm, BUILTIN_SOUNDS } from '$lib/audio/beeps'
 import * as notify from '$lib/platform/notify'
 import { confirm } from '$lib/stores/confirm.svelte'
 import { ui } from '$lib/stores/ui.svelte'
-import { doseCheck, dosesLeft, formatSpan, lowStock, statusOf, DAY, type MedStatus } from './schedule'
+import { doseCheck, dosesLeft, formatSpan, lowStock, statusOf, DAY, HOUR, type MedStatus } from './schedule'
 import { t } from '$lib/i18n/index.svelte'
 import { uiSound } from '$lib/audio/ui-sounds'
 
@@ -21,6 +21,10 @@ export type MedInput = Pick<
   Med,
   'name' | 'dose' | 'color' | 'intervalHours' | 'leadMinutes' | 'notes' | 'stock' | 'perDose'
 >
+
+/** A medication's doses in order, up to and including `until`. */
+const dosesOf = (medId: string, until: number | typeof Dexie.maxKey = Dexie.maxKey) =>
+  db.doses.where('[medId+takenAt]').between([medId, Dexie.minKey], [medId, until], true, true)
 
 /**
  * Medication: what you take, how often, and a log of each dose.
@@ -58,12 +62,14 @@ class MedsStore {
         this.loaded = true
         reminders.poke()
       }),
-      liveQuery(() =>
-        db.doses
-          .where('takenAt')
-          .above(Date.now() - HISTORY_DAYS * DAY)
-          .toArray(),
-      ).subscribe((doses) => {
+      liveQuery(async () => {
+        const from = Date.now() - HISTORY_DAYS * DAY
+        const recent = await db.doses.where('takenAt').above(from).toArray()
+        // Plus the one before, however old: the next dose is counted from it.
+        const ids = await db.meds.toCollection().primaryKeys()
+        const before = await Promise.all(ids.map((id) => dosesOf(id, from).last()))
+        return [...before.filter((d) => d !== undefined), ...recent]
+      }).subscribe((doses) => {
         this.doses = doses.sort((a, b) => a.takenAt - b.takenAt)
         reminders.poke()
       }),
@@ -150,16 +156,29 @@ class MedsStore {
     }
   }
 
-  /** Hands the next dose to the OS on Android, so it reminds with the app closed. */
-  async #scheduleNative(med: Med, nextDue: number): Promise<void> {
-    if (!theme.settings.notifications || !notify.canSchedule()) return
-    await notify.cancel(`med-${med.id}`)
+  /**
+   * Hands the next dose to the OS on Android, so it reminds with the app
+   * closed. Called after anything that can move it: a dose logged, corrected or
+   * removed, a new interval, a pause.
+   */
+  async #scheduleNative(medId: string): Promise<void> {
+    if (!notify.canSchedule()) return
+    await notify.cancel(`med-${medId}`)
+    const med = await db.meds.get(medId)
+    const last = await dosesOf(medId).last()
+    if (!med?.active || !last || !theme.settings.notifications) return
     await notify.schedule({
       id: `med-${med.id}`,
-      at: nextDue,
+      at: last.takenAt + med.intervalHours * HOUR,
       title: t('meds.alerts.due', { name: med.name }),
       body: med.dose ? t('meds.notifyBody', { dose: med.dose }) : t('meds.notifyBodyPlain'),
     })
+  }
+
+  /** After the log of a medication changed. */
+  #changed(medId: string): void {
+    this.now = Date.now()
+    void this.#scheduleNative(medId)
   }
 
   // --- Doses ----------------------------------------------------------------
@@ -197,12 +216,12 @@ class MedsStore {
       if (!ok) return false
     }
     uiSound.play('complete')
-    const dose = await this.take(medId, at)
-    ui.toast(t('meds.logged', { name: med.name }), 'ok', {
-      label: t('meds.undo'),
-      run: () => void this.undo(dose.id),
-    })
+    this.#offerUndo(t('meds.logged', { name: med.name }), await this.take(medId, at))
     return true
+  }
+
+  #offerUndo(message: string, dose: Dose): void {
+    ui.toast(message, 'ok', { label: t('meds.undo'), run: () => void this.undo(dose.id) })
   }
 
   /** Logs a dose (now, or at a time the user picks) and reschedules the next. */
@@ -210,34 +229,43 @@ class MedsStore {
     const now = Date.now()
     const dose: Dose = { id: uuid(), medId, takenAt: at, status, createdAt: now, updatedAt: now }
     await db.transaction('rw', db.doses, db.meds, async () => {
-      await db.doses.add(dose)
       const med = await db.meds.get(medId)
+      if (med) dose.intervalHours = med.intervalHours
+      await db.doses.add(dose)
       if (med && status === 'taken' && med.stock !== null) {
         await db.meds.update(medId, { stock: Math.max(0, med.stock - med.perDose), updatedAt: now })
       }
     })
-    const med = this.meds.find((m) => m.id === medId)
-    if (med) void this.#scheduleNative(med, at + med.intervalHours * 3_600_000)
-    this.now = Date.now()
+    this.#changed(medId)
     return dose
   }
 
-  async skip(medId: string): Promise<void> {
-    await this.take(medId, Date.now(), 'skipped')
+  async skip(med: Med): Promise<void> {
+    this.#offerUndo(
+      t('meds.loggedSkip', { name: med.name }),
+      await this.take(med.id, Date.now(), 'skipped'),
+    )
+  }
+
+  /** Corrects when a dose was taken. */
+  async moveDose(dose: Dose, takenAt: number): Promise<void> {
+    await db.doses.update(dose.id, { takenAt, updatedAt: Date.now() })
+    this.#changed(dose.medId)
   }
 
   /** Removes a logged dose (a mis-tap), putting its stock back. */
   async undo(doseId: string): Promise<void> {
-    await db.transaction('rw', db.doses, db.meds, async () => {
+    const medId = await db.transaction('rw', db.doses, db.meds, async () => {
       const dose = await db.doses.get(doseId)
-      if (!dose) return
+      if (!dose) return null
       await db.doses.delete(doseId)
       const med = await db.meds.get(dose.medId)
       if (med && dose.status === 'taken' && med.stock !== null) {
         await db.meds.update(med.id, { stock: med.stock + med.perDose, updatedAt: Date.now() })
       }
+      return dose.medId
     })
-    this.now = Date.now()
+    if (medId) this.#changed(medId)
   }
 
   // --- Medications ------------------------------------------------------------
@@ -246,7 +274,20 @@ class MedsStore {
     const now = Date.now()
     if (input.id) {
       const { id, ...patch } = input
-      await db.meds.update(id, { ...patch, updatedAt: now })
+      await db.transaction('rw', db.meds, db.doses, async () => {
+        const hours = (await db.meds.get(id))?.intervalHours
+        if (hours !== undefined && hours !== patch.intervalHours) {
+          // Doses logged before intervals were kept with them, and the last one,
+          // which the next is counted from.
+          const last = await dosesOf(id).last()
+          await dosesOf(id).modify((dose) => {
+            if (dose.id === last?.id) dose.intervalHours = patch.intervalHours
+            else dose.intervalHours ??= hours
+          })
+        }
+        await db.meds.update(id, { ...patch, updatedAt: now })
+      })
+      this.#changed(id)
       return
     }
     await db.meds.add({
@@ -261,8 +302,23 @@ class MedsStore {
   }
 
   async setActive(id: string, active: boolean): Promise<void> {
-    await db.meds.update(id, { active: active ? 1 : 0, updatedAt: Date.now() })
-    if (!active) void notify.cancel(`med-${id}`)
+    const now = Date.now()
+    await db.transaction('rw', db.meds, db.doses, async () => {
+      const med = await db.meds.get(id)
+      if (!med || med.active === Number(active)) return
+      const pauses = med.pauses ?? []
+      if (!active) pauses.push({ from: now, to: null })
+      else if (pauses.at(-1)?.to === null) pauses.at(-1)!.to = now
+      else {
+        // Paused before pauses were recorded: since the last dose, as far as anyone can tell.
+        const last = await dosesOf(id).last()
+        if (last) pauses.push({ from: last.takenAt, to: now })
+      }
+      // Resuming is not a reason to remind of a dose that came due in between.
+      const seen = active ? { notifiedDue: Math.max(med.notifiedDue, now) } : {}
+      await db.meds.update(id, { active: active ? 1 : 0, pauses, ...seen, updatedAt: now })
+    })
+    this.#changed(id)
   }
 
   async remove(id: string): Promise<void> {

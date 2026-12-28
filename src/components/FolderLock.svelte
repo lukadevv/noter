@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PasswordInput from './ui/PasswordInput.svelte'
   import Dialog from './ui/Dialog.svelte'
   import { decryptFolder, encryptFolder, keyring } from '$lib/crypto/keyring.svelte'
   import { ui } from '$lib/stores/ui.svelte'
@@ -14,6 +15,7 @@
   let { folder, onclose }: Props = $props()
 
   let passphrase = $state('')
+  let shown = $state(false)
   let confirmation = $state('')
   let acknowledged = $state(false)
   let busy = $state(false)
@@ -93,13 +95,7 @@
 
       <div class="field">
         <label for="pass">{t('lock.passphrase')}</label>
-        <input
-          id="pass"
-          class="input"
-          type="password"
-          autocomplete="new-password"
-          bind:value={passphrase}
-        />
+        <PasswordInput id="pass" autocomplete="new-password" bind:shown bind:value={passphrase} />
         {#if passphrase && passphrase.length < 8}
           <span class="hint danger">{t('lock.minLength')}</span>
         {/if}
@@ -107,13 +103,7 @@
 
       <div class="field">
         <label for="confirm">{t('lock.repeat')}</label>
-        <input
-          id="confirm"
-          class="input"
-          type="password"
-          autocomplete="new-password"
-          bind:value={confirmation}
-        />
+        <PasswordInput id="confirm" autocomplete="new-password" bind:shown bind:value={confirmation} />
         {#if confirmation && passphrase !== confirmation}
           <span class="hint danger">{t('lock.mismatch')}</span>
         {/if}

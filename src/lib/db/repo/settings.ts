@@ -1,6 +1,7 @@
 import { db } from '../db'
 import type { MotionSetting } from '$lib/ui/motion.svelte'
 import { DEFAULT_UI_SOUNDS, type UiSoundSettings } from '$lib/audio/ui-sounds'
+import { DEFAULT_SORT, type NoteSort } from '$lib/notes/list-view'
 export type { Sound } from '../schema'
 
 export type Density = 'compact' | 'cozy' | 'comfortable'
@@ -57,6 +58,13 @@ export interface VaultSettings {
   clipboardSeconds: number
 }
 
+export interface DesktopSettings {
+  /** Closing the window leaves the app running in the tray. */
+  closeToTray: boolean
+  /** The first time that happened it was explained. */
+  trayExplained: boolean
+}
+
 /** The blocks Home can show, in the order the user chose. */
 export const HOME_WIDGETS = [
   'alerts',
@@ -102,8 +110,8 @@ export interface AppSettings {
   /** Folders whose notes are unfolded in the sidebar tree. Kept apart from `collapsed`, which is about subfolders. */
   treeNotesOpen: string[]
   dailyNotes: DailyNoteSettings
-  lastFolderId: string | null
-  lastNoteId: string | null
+  /** The order of every list of notes, the folder tree included. */
+  noteSort: NoteSort
   sidebarWidth: number
   listWidth: number
   /** The folder sidebar folded away on wide screens (Mod+\\). */
@@ -120,6 +128,7 @@ export interface AppSettings {
   /** Show a system notification when a timer or a dose is due. */
   notifications: boolean
   vault: VaultSettings
+  desktop: DesktopSettings
   home: HomeSettings
 }
 
@@ -140,8 +149,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     titleFormat: 'YYYY-MM-DD',
     templateId: null,
   },
-  lastFolderId: null,
-  lastNoteId: null,
+  noteSort: { ...DEFAULT_SORT },
   sidebarWidth: 240,
   listWidth: 320,
   sidebarCollapsed: false,
@@ -160,6 +168,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   updates: { autoCheck: true, lastCheck: 0, skipped: '' },
   notifications: true,
   vault: { autoLockMinutes: 5, lockOnHide: true, clipboardSeconds: 30 },
+  desktop: { closeToTray: true, trayExplained: false },
   home: {
     widgets: HOME_WIDGETS.map((id) => ({ id, visible: true })),
     dailyDismissed: '',

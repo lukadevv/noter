@@ -4,7 +4,6 @@
   import FolderRow from './FolderRow.svelte'
   import NoteTreeRow from './NoteTreeRow.svelte'
   import { untrack } from 'svelte'
-  import { sortForList } from '$lib/db/repo/notes'
   import type { FolderNode } from '$lib/db/repo/folders'
   import type { Note } from '$lib/db/schema'
   import type { DropPosition } from '$lib/ui-types'
@@ -13,6 +12,7 @@
   import { ROOT } from '$lib/db/schema'
   import { neighboursFor } from '$lib/db/repo/folders'
   import { nudge, smartFolderMenuItems, tagMenuItems, treeMenuItems } from '$lib/menus/folder'
+  import { moveWithUndo } from '$lib/menus/note'
   import { contextmenu } from '$lib/ui/contextmenu'
   import { t } from '$lib/i18n/index.svelte'
   import Kbd from './ui/Kbd.svelte'
@@ -31,10 +31,28 @@
 
   let scope = $derived(notes.scope)
 
-  function selectFolder(id: string | null) {
+  /** How a folder was unfolded before the click that may turn out to start a double one. */
+  let beforeClick: { id: string; collapsed: boolean; notesOpen: boolean } | null = null
+
+  /**
+   * A click selects a folder and folds or unfolds it, like its twisty. On a
+   * phone it leads to the list of notes instead, which takes the whole screen.
+   */
+  function clickFolder(id: string, event: MouseEvent) {
     notes.setScope({ kind: 'folder', id })
-    if (id && showNotes) setNotesOpen(id, true)
-    if (ui.narrow) ui.showPane('list')
+    if (ui.narrow) {
+      ui.showPane('list')
+      return
+    }
+    if (event.detail > 1 && beforeClick?.id === id) {
+      // The second half of a double click, which renames: as if neither had folded it.
+      void notes.setCollapsed(id, beforeClick.collapsed)
+      setNotesOpen(id, beforeClick.notesOpen)
+      return
+    }
+    const folder = notes.folders.find((f) => f.id === id)
+    beforeClick = { id, collapsed: folder?.collapsed ?? false, notesOpen: notesOpen.has(id) }
+    toggleFolder(id)
   }
 
   // --- Notes in the tree ---------------------------------------------------
@@ -54,7 +72,7 @@
       if (list) list.push(note)
       else byFolder.set(note.folderId, [note])
     }
-    for (const [id, list] of byFolder) byFolder.set(id, sortForList(list))
+    for (const [id, list] of byFolder) byFolder.set(id, notes.sorted(list))
     return byFolder
   })
 
@@ -79,6 +97,14 @@
   })
 
   const hasNotes = (id: string) => (notesByFolder.get(id)?.length ?? 0) > 0
+
+  /** Unfolds the tree down to a folder's notes, so something that lands there is seen to land. */
+  function reveal(folderId: string) {
+    if (folderId === ROOT) return
+    setNotesOpen(folderId, true)
+    const parent = notes.folders.find((f) => f.id === folderId)?.parentId
+    if (parent) notes.unfoldTo(parent)
+  }
 
   function setNotesOpen(id: string, open: boolean) {
     const current = theme.settings.treeNotesOpen
@@ -124,16 +150,7 @@
     const note = notes.notes.find((n) => n.id === id)
     if (!note?.folderId) return
     revealed = id
-    untrack(() => {
-      setNotesOpen(note.folderId, true)
-      let parent = notes.folders.find((f) => f.id === note.folderId)?.parentId
-      while (parent) {
-        const folder = notes.folders.find((f) => f.id === parent)
-        if (!folder) break
-        if (folder.collapsed) void notes.toggleCollapsed(folder.id)
-        parent = folder.parentId
-      }
-    })
+    untrack(() => reveal(note.folderId))
   })
 
   async function handleFolderDrop(draggedId: string, targetId: string, position: DropPosition) {
@@ -159,24 +176,71 @@
     ui.toast(t('toast.searchSaved'), 'ok')
   }
 
+  /**
+   * Files a dropped note in a folder (or in none), with a way back. Dragging one
+   * of several selected notes takes them all.
+   */
   async function handleNoteDrop(noteId: string, folderId: string) {
-    await notes.move(noteId, folderId)
-    ui.toast(t('toast.noteMoved'), 'ok')
+    if (await moveWithUndo(notes.isMarked(noteId) ? [...notes.marked] : [noteId], folderId)) {
+      notes.clearMarks()
+      reveal(folderId)
+    }
   }
 
-  function onRootDragOver(event: DragEvent) {
+  async function unfileFolder(id: string) {
+    const from = notes.folders.find((f) => f.id === id)?.parentId
+    if (!from || from === ROOT) return
+    await notes.moveFolder(id, ROOT, null, null)
+    ui.toast(t('toast.folderMoved'), 'ok', {
+      label: t('toast.undo'),
+      run: () => void notes.moveFolder(id, from, null, null),
+    })
+  }
+
+  /** The id `hover` uses for the "no folder" target: the empty space and "All notes". */
+  const UNFILE = 'unfile'
+
+  /**
+   * Only the space below the last row takes things out of their folder. The
+   * hairline gaps between rows belong to the tree too, and a drop that slipped
+   * into one must not quietly unfile a note.
+   */
+  function belowTree(event: DragEvent): boolean {
+    if (event.target !== event.currentTarget) return false
+    const last = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+      '[role="treeitem"]:last-of-type',
+    )
+    return !last || event.clientY > last.getBoundingClientRect().bottom
+  }
+
+  function draggable(event: DragEvent): boolean {
     const types = event.dataTransfer?.types ?? []
-    if (!types.includes('application/x-noter-note') && !types.includes('application/x-noter-folder')) return
+    return types.includes('application/x-noter-note') || types.includes('application/x-noter-folder')
+  }
+
+  function onUnfileOver(event: DragEvent) {
+    if (!draggable(event)) return
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+    hover = { id: UNFILE, position: null }
+  }
+
+  function onUnfileDrop(event: DragEvent) {
     event.preventDefault()
     hover = { id: null, position: null }
-  }
-
-  async function onRootDrop(event: DragEvent) {
-    event.preventDefault()
     const noteId = event.dataTransfer?.getData('application/x-noter-note')
     const folderId = event.dataTransfer?.getData('application/x-noter-folder')
-    if (noteId) await notes.move(noteId, ROOT)
-    else if (folderId) await notes.moveFolder(folderId, ROOT, null, null)
+    if (noteId) void handleNoteDrop(noteId, ROOT)
+    else if (folderId) void unfileFolder(folderId)
+  }
+
+  function onTreeOver(event: DragEvent) {
+    if (belowTree(event)) onUnfileOver(event)
+    else if (hover.id === UNFILE) hover = { id: null, position: null }
+  }
+
+  function clearUnfile() {
+    if (hover.id === UNFILE) hover = { id: null, position: null }
   }
 </script>
 
@@ -219,8 +283,12 @@
     <button
       class="view"
       class:view--active={scope.kind === 'folder' && scope.id === null}
+      class:view--drop={hover.id === UNFILE}
       data-testid="view-all"
-      onclick={() => selectFolder(null)}
+      ondragover={onUnfileOver}
+      ondragleave={clearUnfile}
+      ondrop={onUnfileDrop}
+      onclick={() => notes.browse({ kind: 'folder', id: null })}
     >
       <Icon name="file-text" size={15} />
       <span class="truncate">{t('sidebar.allNotes')}</span>
@@ -230,7 +298,7 @@
       class="view"
       class:view--active={scope.kind === 'archive'}
       data-testid="view-archive"
-      onclick={() => notes.setScope({ kind: 'archive' })}
+      onclick={() => notes.browse({ kind: 'archive' })}
     >
       <Icon name="archive" size={15} />
       <span class="truncate">{t('sidebar.archive')}</span>
@@ -240,7 +308,7 @@
       class="view"
       class:view--active={scope.kind === 'trash'}
       data-testid="view-trash"
-      onclick={() => notes.setScope({ kind: 'trash' })}
+      onclick={() => notes.browse({ kind: 'trash' })}
     >
       <Icon name="trash" size={15} />
       <span class="truncate">{t('sidebar.trash')}</span>
@@ -253,11 +321,17 @@
   <!-- Dropping onto the empty area below the tree unfiles an item. -->
   <div
     class="tree"
+    class:tree--drop={hover.id === UNFILE}
     role="tree"
-    aria-label={t('sidebar.tags')}
+    aria-label={t('sidebar.folders')}
     tabindex="-1"
-    ondragover={onRootDragOver}
-    ondrop={onRootDrop}
+    ondragover={onTreeOver}
+    ondragleave={(e) => {
+      if (e.target === e.currentTarget) clearUnfile()
+    }}
+    ondrop={(e) => {
+      if (belowTree(e)) onUnfileDrop(e)
+    }}
     use:contextmenu={() => treeMenuItems()}
   >
     {#each rows as row (row.kind === 'folder' ? row.node.id : `note:${row.note.id}`)}
@@ -271,9 +345,14 @@
             (hasNotes(node.id) && notesOpen.has(node.id))}
           foldable={node.children.length > 0 || hasNotes(node.id)}
           dropTarget={hover.id === node.id ? hover.position : null}
-          onselect={selectFolder}
+          renaming={notes.renamingFolder === node.id}
+          onselect={clickFolder}
           ontoggle={toggleFolder}
-          onrename={(id, name) => void notes.renameFolder(id, name)}
+          onrenamestart={(id) => (notes.renamingFolder = id)}
+          onrename={(id, name) => {
+            notes.renamingFolder = null
+            if (name) void notes.renameFolder(id, name)
+          }}
           ondropfolder={(a, b, p) => void handleFolderDrop(a, b, p)}
           ondropnote={(n, f) => void handleNoteDrop(n, f)}
           ondraghover={(id, position) => (hover = { id, position })}
@@ -285,6 +364,9 @@
           depth={row.depth}
           active={notes.selectedNoteId === row.note.id}
           onselect={openNote}
+          ondropnote={(id, folderId) => void handleNoteDrop(id, folderId)}
+          ondropfolder={(a, b) => void handleFolderDrop(a, b, 'inside')}
+          ondraghover={(id) => (hover = { id, position: id ? 'inside' : null })}
         />
       {/if}
     {/each}
@@ -298,16 +380,13 @@
 
   {#if notes.smartFolders.length > 0 || scope.kind === 'search'}
     <hr class="divider" />
-    <nav class="views" aria-label="Saved searches">
+    <nav class="views" aria-label={t('list.savedSearch')}>
       {#each notes.smartFolders as smart (smart.id)}
         <button
           class="view"
           data-testid="smart-folder"
           class:view--active={scope.kind === 'smart' && scope.id === smart.id}
-          onclick={() => {
-            notes.setScope({ kind: 'smart', id: smart.id })
-            if (ui.narrow) ui.showPane('list')
-          }}
+          onclick={() => notes.browse({ kind: 'smart', id: smart.id })}
           use:contextmenu={() => smartFolderMenuItems(smart.id)}
         >
           <Icon name={smart.icon} size={15} />
@@ -332,17 +411,14 @@
       <span class="count">{notes.tagCounts.size}</span>
     </button>
     {#if tagsOpen}
-      <nav class="tags" aria-label="Tags">
+      <nav class="tags" aria-label={t('sidebar.tags')}>
         {#each [...notes.tagCounts].slice(0, 30) as [tag, count] (tag)}
           <button
             class="tag"
             data-testid="tag-chip"
             use:contextmenu={() => tagMenuItems(tag)}
             class:tag--active={scope.kind === 'tag' && scope.tag === tag}
-            onclick={() => {
-              notes.setScope({ kind: 'tag', tag })
-              if (ui.narrow) ui.showPane('list')
-            }}
+            onclick={() => notes.browse({ kind: 'tag', tag })}
           >
             <span class="truncate">#{tag}</span>
             <span class="count">{count}</span>
@@ -513,6 +589,10 @@
     color: var(--text);
   }
 
+  .view--drop {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
   .view--active {
     background: var(--accent-soft);
     color: var(--text);
@@ -544,6 +624,17 @@
 
   .tree:focus {
     outline: none;
+  }
+
+  /* There is always some empty tree below the last row to drop on or click. */
+  .tree::after {
+    content: '';
+    flex: 0 0 calc(var(--row-height) * 1.5);
+  }
+
+  .tree--drop {
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
   }
 
   .empty {

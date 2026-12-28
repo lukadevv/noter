@@ -168,6 +168,8 @@ class Updates {
     let total = 0
     let received = 0
     try {
+      const { invoke } = await import('@tauri-apps/api/core')
+      await invoke('show_next_start')
       await this.#pending.downloadAndInstall((event) => {
         if (event.event === 'Started') total = event.data.contentLength ?? 0
         else if (event.event === 'Progress') {

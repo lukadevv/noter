@@ -11,7 +11,9 @@ test.describe('home dashboard', () => {
     await expect(stats).toContainText('1 new this week')
     // Two open checklist items, none done.
     await expect(stats).toContainText('0 done')
-    await expect(stats.getByText('2', { exact: true })).toBeVisible()
+    // Looked for in its own tile: the others count up to their number, through 2.
+    const tasks = stats.locator('.tile', { hasText: '0 done' })
+    await expect(tasks.getByText('2', { exact: true })).toBeVisible()
     // Today is marked in the heatmap and the streak has started.
     await expect(page.locator('.heatmap rect.cell:not(.level-0)')).not.toHaveCount(0)
     await expect(stats).toContainText('day in a row')

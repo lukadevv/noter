@@ -82,6 +82,68 @@ test.describe('vault', () => {
     await expect(page.getByTestId('vault-password')).toBeVisible()
   })
 
+  test('lines the password field up with its button, on a computer and a phone', async ({ page }) => {
+    await createVault(page)
+    await page.getByTestId('lock-vault').click()
+    const field = page.getByTestId('vault-password')
+    // Ready to type straight away.
+    await expect(field).toBeFocused()
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 360, height: 640 },
+    ]) {
+      await page.setViewportSize(viewport)
+      // Offsets rather than boxes: the card is still growing into place.
+      const measure = () =>
+        field.evaluate((input: HTMLInputElement) => {
+          const eye = input.nextElementSibling as HTMLElement
+          const button = input.form!.querySelector<HTMLElement>('[type="submit"]')!
+          return {
+            sameSize:
+              input.offsetWidth === button.offsetWidth && input.offsetHeight === button.offsetHeight,
+            eyeInside: eye.offsetLeft > 0 && eye.offsetLeft + eye.offsetWidth <= input.offsetWidth,
+          }
+        })
+      await expect.poll(measure).toEqual({ sameSize: true, eyeInside: true })
+    }
+
+    await field.fill('wrong')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
+    // Straight into another try, which clears the complaint.
+    await expect(field).toBeFocused()
+    await page.keyboard.type(MASTER)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('add-secret')).toBeVisible()
+  })
+
+  test('comes back to the same entry and search until it locks', async ({ page }) => {
+    await createVault(page)
+    await addLogin(page, 'Bank', 'alice', CANARY)
+    await addLogin(page, 'Bakery', 'bob', CANARY)
+    await addLogin(page, 'Email', 'carol', CANARY)
+    const search = page.getByTestId('vault').locator('input[type="search"]')
+    await search.fill('ba')
+    await expect(page.getByTestId('secret-item')).toHaveCount(2)
+    await page.getByTestId('secret-item').filter({ hasText: 'Bakery' }).click()
+
+    await page.getByTestId('nav-notes').click()
+    await expect(page.getByTestId('vault')).toHaveCount(0)
+    await page.getByTestId('nav-vault').click()
+    await expect(search).toHaveValue('ba')
+    await expect(page.getByTestId('secret-item')).toHaveCount(2)
+    await expect(page.getByTestId('secret-detail')).toContainText('bob')
+
+    // What was looked at is private too: locking forgets it.
+    await page.getByTestId('lock-vault').click()
+    await page.getByTestId('vault-password').fill(MASTER)
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('secret-item')).toHaveCount(3)
+    await expect(search).toHaveValue('')
+  })
+
   test('never writes a secret to the database in the clear', async ({ page }) => {
     await createVault(page)
     await addLogin(page, 'Canary entry', 'canary-user', CANARY)

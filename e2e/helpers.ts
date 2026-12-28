@@ -178,7 +178,7 @@ export async function renameFolder(page: Page, row: Locator, name: string): Prom
 }
 
 /**
- * Creates a folder and renames it, returning its row locator.
+ * Creates a folder, names it and selects it, returning its row locator.
  *
  * The row is addressed by position, not by text: starting a rename swaps the
  * name for an input, so a text-based locator would stop matching exactly when it
@@ -193,9 +193,7 @@ export async function createFolder(page: Page, name: string): Promise<Locator> {
   await page.getByTestId('new-folder').click()
   await expect(rows).toHaveCount(before + 1)
 
-  // New folders are appended, so the new one is the last row.
-  await rows.nth(before).getByTestId('folder-label').dblclick()
-
+  // A new folder asks for its name straight away.
   const input = tree.locator('input.rename')
   await expect(input).toBeFocused()
   await input.fill(name)
@@ -203,6 +201,7 @@ export async function createFolder(page: Page, name: string): Promise<Locator> {
 
   const renamed = tree.getByTestId('folder-row').filter({ hasText: name }).first()
   await expect(renamed).toBeVisible()
+  await renamed.getByTestId('folder-label').click()
   return renamed
 }
 
@@ -211,6 +210,23 @@ export async function folderMenu(page: Page, row: Locator, item: string | RegExp
   await row.hover()
   await row.getByLabel('Folder actions').click()
   await page.getByTestId('menu-item').filter({ hasText: item }).click()
+}
+
+/** The passphrase `encryptFolder` uses. */
+export const PASSPHRASE = 'a decent folder passphrase'
+
+/** Encrypts the folder in `row` and waits for the notes to be rewritten. */
+export async function encryptFolder(page: Page, row: Locator) {
+  await folderMenu(page, row, 'Encrypt folder')
+  await expect(page.getByTestId('folder-lock')).toBeVisible()
+
+  await page.getByLabel('Passphrase', { exact: true }).fill(PASSPHRASE)
+  await page.getByLabel('Repeat it').fill(PASSPHRASE)
+  await page.getByTestId('ack-no-recovery').check()
+  await page.getByRole('button', { name: 'Encrypt folder' }).click()
+
+  await expect(page.getByTestId('toast').filter({ hasText: 'encrypted' })).toBeVisible()
+  await expect(page.getByTestId('folder-lock')).toBeHidden()
 }
 
 /** Opens the current note's action menu and clicks one of its items. */
@@ -246,6 +262,16 @@ export async function openSettingsSection(page: Page, section: string): Promise<
 export async function closeSettings(page: Page): Promise<void> {
   await page.getByLabel('Close settings').click()
   await expect(page.getByTestId('settings-dialog')).toBeHidden()
+}
+
+/**
+ * Waits for a message and closes it. A message that comes twice replaces itself,
+ * and for a moment both are there: closed first, the next one is surely new.
+ */
+export async function closeToast(page: Page, text: string): Promise<void> {
+  const toast = page.getByTestId('toast').filter({ hasText: text })
+  await toast.getByLabel('Dismiss').click()
+  await expect(toast).toHaveCount(0)
 }
 
 export async function openPalette(page: Page): Promise<void> {

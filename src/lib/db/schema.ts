@@ -230,6 +230,8 @@ export interface RunningTimer {
   repeat: Flag
   /** When it rang, 0 until then. Claimed in a transaction so only one tab rings. */
   firedAt: number
+  /** Its sound was turned off while it was ringing; it still waits to be dismissed. */
+  silenced?: Flag
   createdAt: number
   /** A plain countdown (absent in older rows) or one phase of a pomodoro. */
   kind?: 'timer' | 'pomodoro'
@@ -283,6 +285,8 @@ export interface Med {
   perDose: number
   /** Paused medications keep their history but stop reminding. */
   active: Flag
+  /** When reminders were paused: nothing was missed then. `to` is null while they still are. */
+  pauses?: { from: number; to: number | null }[]
   /**
    * The due time a reminder was last fired for. Claimed in a transaction so a
    * dose reminds once, not once per open tab.
@@ -299,6 +303,8 @@ export interface Dose {
   /** When it was taken (or, for a skipped dose, when it was skipped). */
   takenAt: number
   status: 'taken' | 'skipped'
+  /** The interval in force then, so changing it does not turn past days into missed ones. */
+  intervalHours?: number
   createdAt: number
   updatedAt: number
 }

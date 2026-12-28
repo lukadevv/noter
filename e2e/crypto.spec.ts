@@ -1,29 +1,17 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import {
+  PASSPHRASE,
+  TINY_PNG,
   createFolder,
   createNote,
   createNoteWith,
+  encryptFolder,
   folderMenu,
+  noteMenu,
   noteBodies,
   openApp,
   typeMarkdown,
 } from './helpers'
-
-const PASSPHRASE = 'a decent folder passphrase'
-
-/** Encrypts the folder in `row` and waits for the notes to be rewritten. */
-async function encryptFolder(page: Page, row: Locator) {
-  await folderMenu(page, row, 'Encrypt folder')
-  await expect(page.getByTestId('folder-lock')).toBeVisible()
-
-  await page.getByLabel('Passphrase', { exact: true }).fill(PASSPHRASE)
-  await page.getByLabel('Repeat it').fill(PASSPHRASE)
-  await page.getByTestId('ack-no-recovery').check()
-  await page.getByRole('button', { name: 'Encrypt folder' }).click()
-
-  await expect(page.getByTestId('toast').filter({ hasText: 'encrypted' })).toBeVisible()
-  await expect(page.getByTestId('folder-lock')).toBeHidden()
-}
 
 test.describe('folder encryption', () => {
   test.beforeEach(async ({ page }) => {
@@ -52,8 +40,10 @@ test.describe('folder encryption', () => {
   test('encrypts the notes of a subfolder along with its parent', async ({ page }) => {
     const parent = await createFolder(page, 'Private')
     await folderMenu(page, parent, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await expect(rows).toHaveCount(2)
+    await page.keyboard.press('Enter')
     await rows.nth(1).getByTestId('folder-label').click()
     await createNoteWith(page, 'Nested secret\nCHILD-CANARY lives in the subfolder.')
 
@@ -77,8 +67,10 @@ test.describe('folder encryption', () => {
   }) => {
     const parent = await createFolder(page, 'Private')
     await folderMenu(page, parent, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await expect(rows).toHaveCount(2)
+    await page.keyboard.press('Enter')
     await rows.nth(1).getByTestId('folder-label').click()
     await createNoteWith(page, 'Nested secret\nsome text')
     await encryptFolder(page, parent)
@@ -133,8 +125,10 @@ test.describe('folder encryption', () => {
     await encryptFolder(page, parent)
 
     await folderMenu(page, parent, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
     const rows = page.getByRole('tree').getByTestId('folder-row')
     await expect(rows).toHaveCount(2)
+    await page.keyboard.press('Enter')
     await rows.nth(1).getByTestId('folder-label').click()
     // The list shows "Locked note" for it, so there is no title to wait for.
     await createNote(page)
@@ -149,6 +143,108 @@ test.describe('folder encryption', () => {
     expect((await noteBodies(page)).join('\n')).not.toContain('FRESH-CANARY')
   })
 
+  test('asks before deleting an encrypted folder, whose notes nothing could open afterwards', async ({
+    page,
+  }) => {
+    const row = await createFolder(page, 'Private')
+    await createNoteWith(page, 'Secret plans')
+    await encryptFolder(page, row)
+
+    await folderMenu(page, row, 'Delete folder')
+    await expect(page.getByTestId('confirm-dialog')).toContainText('its 1 note cannot wait in the trash')
+    await page.getByTestId('confirm-cancel').click()
+    await expect(row).toBeVisible()
+    await expect(page.getByTestId('note-item')).toHaveCount(1)
+
+    await folderMenu(page, row, 'Delete folder')
+    await page.getByTestId('confirm-ok').click()
+    await expect(row).toHaveCount(0)
+    await page.getByTestId('view-trash').click()
+    await expect(page.getByTestId('note-item')).toHaveCount(0)
+  })
+
+  test('says what is destroyed and what is not when only a subfolder is encrypted', async ({ page }) => {
+    const outer = await createFolder(page, 'Outer')
+    await createNoteWith(page, 'Shopping')
+    await createNoteWith(page, 'Groceries')
+    await folderMenu(page, outer, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
+    await page.keyboard.press('Enter')
+    const rows = page.getByRole('tree').getByTestId('folder-row')
+    await rows.nth(1).getByTestId('folder-label').click()
+    await createNoteWith(page, 'Secret plans')
+    await encryptFolder(page, rows.nth(1))
+
+    await folderMenu(page, outer, 'Delete folder')
+    const dialog = page.getByTestId('confirm-dialog')
+    await expect(dialog).toContainText('Delete “Outer” and everything in it?')
+    await expect(dialog).toContainText('1 note is in an encrypted folder')
+    await expect(dialog).toContainText('2 more notes go to the trash.')
+    await expect(dialog).not.toContainText('This folder is encrypted')
+    await page.getByTestId('confirm-ok').click()
+
+    await expect(page.getByTestId('toast').filter({ hasText: '2 notes moved to trash' })).toBeVisible()
+    await page.getByTestId('view-trash').click()
+    await expect(page.getByTestId('note-item')).toHaveCount(2)
+  })
+
+  test('keeps an archived note of an encrypted folder encrypted when it is edited', async ({ page }) => {
+    const row = await createFolder(page, 'Private')
+    await createNoteWith(page, 'Secret plans')
+    await encryptFolder(page, row)
+    await page.getByTestId('note-item').click()
+    await expect(page.locator('.cm-content')).toHaveText('Secret plans')
+    await noteMenu(page, 'Archive')
+    await page.getByTestId('view-archive').click()
+    await page.getByTestId('note-item').click()
+
+    // By hand, and from the palette, which writes to the note without its editor.
+    await page.locator('.cm-content').press('ControlOrMeta+End')
+    const stored = async () => (await noteBodies(page))[0]!
+    const sealed = await stored()
+    await page.keyboard.type(' and more')
+    await expect.poll(stored).not.toBe(sealed)
+    const typed = await stored()
+    const image = { name: 'shot.png', mimeType: 'image/png', buffer: TINY_PNG }
+    const chooser = page.waitForEvent('filechooser')
+    await page.keyboard.press('Control+k')
+    await page.getByTestId('palette-input').fill('add images')
+    await page.getByTestId('palette-row').first().click()
+    await (await chooser).setFiles(image)
+    await expect(page.locator('.cm-inline-image')).toHaveCount(1)
+    await expect.poll(stored).not.toBe(typed)
+    expect(await stored()).not.toMatch(/Secret|more|img:/)
+
+    // And it still opens with the passphrase.
+    await page.reload()
+    await page.getByTestId('view-archive').click()
+    await page.getByTestId('note-item').click()
+    await page.getByLabel('Folder passphrase').fill(PASSPHRASE)
+    await page.getByRole('button', { name: 'Unlock' }).click()
+    await expect(page.locator('.cm-content')).toContainText('Secret plans and more')
+    await expect(page.locator('.cm-inline-image')).toHaveCount(1)
+  })
+
+  test('keeps the notes of a deleted subfolder readable under its encrypted parent', async ({ page }) => {
+    const parent = await createFolder(page, 'Private')
+    await folderMenu(page, parent, 'New subfolder')
+    await expect(page.locator('input.rename')).toBeFocused()
+    await page.keyboard.press('Enter')
+    const rows = page.getByRole('tree').getByTestId('folder-row')
+    await rows.nth(1).getByTestId('folder-label').click()
+    await createNoteWith(page, 'Nested secret')
+    await encryptFolder(page, parent)
+
+    await folderMenu(page, rows.nth(1), 'Delete folder')
+    await expect(rows).toHaveCount(1)
+    await page.getByTestId('view-trash').click()
+    await page.getByTestId('note-item').click()
+    await noteMenu(page, 'Restore')
+    await parent.getByTestId('folder-label').click()
+    await page.getByTestId('note-item').click()
+    await expect(page.locator('.cm-content')).toHaveText('Nested secret')
+  })
+
   test('rejects the wrong passphrase', async ({ page }) => {
     const row = await createFolder(page, 'Private')
     await createNoteWith(page, 'Secret plans\nThe contents.')
@@ -157,8 +253,15 @@ test.describe('folder encryption', () => {
     await page.reload()
     await page.getByTestId('note-item').first().click()
 
-    await page.getByLabel('Folder passphrase').fill('not the passphrase')
-    await page.getByRole('button', { name: 'Unlock' }).click()
+    // What was typed can be checked.
+    const field = page.getByLabel('Folder passphrase')
+    await field.click()
+    await page.keyboard.type('not the passphrase')
+    await expect(field).toHaveAttribute('type', 'password')
+    await page.getByRole('button', { name: 'Show' }).click()
+    await expect(field).toHaveAttribute('type', 'text')
+    await expect(field).toBeFocused()
+    await page.keyboard.press('Enter')
 
     await expect(page.getByText('does not open this folder')).toBeVisible()
     await expect(page.locator('.cm-content')).toHaveCount(0)

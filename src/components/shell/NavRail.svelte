@@ -7,8 +7,6 @@
   import { alerts } from '$lib/stores/alerts.svelte'
   import { formatShortcut } from '$lib/ui/keys'
   import { t } from '$lib/i18n/index.svelte'
-  import { theme } from '$lib/stores/theme.svelte'
-  import { accentStyle } from '$lib/theme/apply'
 
   interface Props {
     onsearch: () => void
@@ -17,7 +15,7 @@
   let { onsearch }: Props = $props()
 </script>
 
-<nav class="rail" aria-label={t('nav.main')} style={accentStyle(theme.tokens)}>
+<nav class="rail" aria-label={t('nav.main')}>
   <button class="brand" aria-label={t('nav.home')} onclick={() => goTo('home')}>
     <Logo size={26} />
   </button>

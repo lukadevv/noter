@@ -3,7 +3,8 @@ name: MSIX
 # Builds the Microsoft Store package without cutting a release. Partner Center
 # asks for the .msix on the first submission, before any tag exists; run this
 # from Actions → MSIX → Run workflow and download the `noter-msix` artifact.
-# It also runs on pull requests that change the MSIX packaging.
+# It also runs on pull requests that change the MSIX packaging or the desktop
+# shell, whose Windows half nothing else compiles before a release.
 on:
   workflow_dispatch:
   pull_request:
@@ -11,6 +12,8 @@ on:
       - .github/workflows/msix.yml
       - scripts/build-msix.ps1
       - src-tauri/windows/msix/**
+      - src-tauri/src/**
+      - src-tauri/Cargo.*
 
 permissions:
   contents: read

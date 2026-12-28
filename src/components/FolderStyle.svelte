@@ -60,7 +60,7 @@
             class="swatch"
             class:swatch--active={color === hex}
             style="background: {hex}"
-            aria-label="Accent {hex}"
+            aria-label={`${t('folderStyle.accent')} ${hex}`}
             onclick={() => (color = hex)}
           ></button>
         {/each}

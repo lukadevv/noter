@@ -24,6 +24,7 @@ const pt: Messages = {
     hoursAgo: 'há {count} h',
     daysAgo: 'há {count} d',
     back: 'Voltar',
+    imageNote: 'Imagem',
   },
 
   sidebar: {
@@ -55,6 +56,24 @@ const pt: Messages = {
     defaultFolderName: 'Nova pasta',
     encryptedFolder: 'Pasta criptografada',
     rename: 'Renomear',
+    folders: 'Pastas',
+    folderName: 'Nome da pasta',
+    deleteEncryptedTitle: 'Excluir “{name}” para sempre?',
+    deleteEncryptedBody: {
+      one: 'Esta pasta é criptografada e só a frase-senha dela abre o que há dentro, então a {count} nota não pode ficar na lixeira: será excluída agora. Para mantê-la, remova antes a criptografia.',
+      other:
+        'Esta pasta é criptografada e só a frase-senha dela abre o que há dentro, então as {count} notas não podem ficar na lixeira: serão excluídas agora. Para mantê-las, remova antes a criptografia.',
+    },
+    deleteMixedTitle: 'Excluir “{name}” e tudo o que há dentro?',
+    deleteMixedLost: {
+      one: 'Há {count} nota em uma pasta criptografada dentro dela. Só a frase-senha dessa pasta a abre, então ela não pode ficar na lixeira: será excluída agora. Para mantê-la, remova antes a criptografia.',
+      other:
+        'Há {count} notas em pastas criptografadas dentro dela. Só a frase-senha dessas pastas as abre, então elas não podem ficar na lixeira: serão excluídas agora. Para mantê-las, remova antes a criptografia.',
+    },
+    deleteMixedTrashed: {
+      one: 'Mais {count} nota vai para a lixeira.',
+      other: 'Mais {count} notas vão para a lixeira.',
+    },
   },
 
   list: {
@@ -80,6 +99,31 @@ const pt: Messages = {
     restoreSelected: 'Restaurar as notas selecionadas',
     deleteSelectedForever: 'Excluir permanentemente as notas selecionadas',
     noFolder: 'Todas as notas (sem pasta)',
+    viewOptions: 'Ordenar e filtrar',
+    clearFilters: 'Limpar filtros',
+    removeFilter: 'Remover filtro: {filter}',
+    noneMatchFilters: 'Nenhuma nota corresponde a estes filtros.',
+    sort: {
+      updated: 'Última modificação',
+      created: 'Data de criação',
+      title: 'Título',
+      newest: 'Mais recentes primeiro',
+      oldest: 'Mais antigas primeiro',
+      az: 'De A a Z',
+      za: 'De Z a A',
+    },
+    filter: {
+      pinned: 'Fixadas',
+      tasks: 'Com tarefas pendentes',
+      images: 'Com imagens',
+      since: 'Modificadas',
+    },
+    since: {
+      0: 'Em qualquer momento',
+      1: 'Modificadas hoje',
+      7: 'Últimos 7 dias',
+      30: 'Últimos 30 dias',
+    },
   },
 
   note: {
@@ -112,6 +156,12 @@ const pt: Messages = {
     lockedHint: 'Bloqueada - toque no cadeado para editar',
     lockedToast: 'Nota bloqueada para não ser alterada por engano.',
     unlockedToast: 'Nota desbloqueada para edição.',
+    image: {
+      remove: 'Remover imagem',
+      removed: 'Imagem removida.',
+    },
+    focus: 'Modo foco',
+    exitFocus: 'Sair do modo foco',
   },
 
   board: {
@@ -380,7 +430,7 @@ const pt: Messages = {
       enableHint: 'Quando um timer toca ou chega a hora de uma dose.',
       web: 'No navegador, os lembretes aparecem enquanto o Noter está aberto, mesmo em outra aba. Com a aba fechada nada pode tocar - instale o app no celular para lembretes que sempre chegam.',
       desktop:
-        'No computador, os lembretes tocam enquanto o Noter está aberto, mesmo com a janela minimizada.',
+        'No computador, os lembretes tocam enquanto o Noter está aberto, mesmo minimizado ou na bandeja.',
       android: 'No Android, os lembretes são agendados no sistema e chegam mesmo com o Noter fechado.',
       denied: 'As notificações não foram permitidas.',
       granted: 'As notificações estão permitidas.',
@@ -467,6 +517,25 @@ const pt: Messages = {
         habits: 'Hábitos',
       },
     },
+    desktop: {
+      title: 'Neste computador',
+      autostart: 'Iniciar com o computador',
+      autostartHint:
+        'O Noter abre na bandeja, sem mostrar a janela, para que alarmes e lembretes estejam prontos.',
+      autostartBlocked:
+        'O Windows o desativou. Ative em Gerenciador de Tarefas → Aplicativos de inicialização.',
+      autostartFailed: 'O sistema não permitiu a alteração.',
+      closeToTray: 'Continuar na bandeja ao fechar a janela',
+      closeToTrayHint:
+        'Alarmes e lembretes continuam funcionando. Para fechar o Noter por completo, clique com o botão direito no ícone da bandeja.',
+      trayOpen: 'Abrir o Noter',
+      trayQuit: 'Sair',
+      trayTitle: 'O Noter continua na bandeja',
+      trayBody:
+        'A janela fecha, mas alarmes e lembretes continuam funcionando. Clique no ícone perto do relógio para voltar, ou com o botão direito para sair. Você pode mudar isso em Configurações → Geral.',
+      trayOk: 'Entendi',
+      web: 'Para iniciar com o computador, instale o Noter como aplicativo, abra chrome://apps ou edge://apps e ative iniciar ao fazer login.',
+    },
   },
 
   theme: {
@@ -519,7 +588,7 @@ const pt: Messages = {
     title: 'Aparência da pasta',
     icon: 'Ícone',
     accent: 'Destaque',
-    accentHint: 'O destaque da pasta tinge a interface enquanto você está dentro dela, sem mudar seu tema.',
+    accentHint: 'A pasta, sua lista e suas notas usam esta cor. O resto do app mantém seu tema.',
     noAccent: 'Sem destaque',
   },
 
@@ -665,6 +734,9 @@ const pt: Messages = {
     folderLocked: 'Desbloqueie a pasta primeiro.',
     backupNeedsPassphrase: 'O backup criptografado precisa da senha - faça-o nas Configurações.',
     secretsSkipped: 'As entradas de cofre deste backup pertencem a outro cofre e não foram importadas.',
+    noteUnfiled: 'A nota saiu da pasta.',
+    folderMoved: 'Pasta movida.',
+    notSaved: 'Não foi possível salvar. Verifique o espaço livre no dispositivo.',
   },
 
   menu: {
@@ -927,6 +999,8 @@ const pt: Messages = {
     minutes: 'Minutos',
     seconds: 'Segundos',
     deletePresetTitle: 'Excluir “{label}”?',
+    stopAll: 'Parar todos',
+    stopForGood: 'Parar e não repetir',
   },
 
   sounds: {
@@ -1044,6 +1118,31 @@ const pt: Messages = {
       },
       anyway: 'Registrar mesmo assim',
       cancel: 'Não registrar',
+    },
+    takenToday: 'Tomada hoje {times}',
+    loggedSkip: '{name}: dose pulada',
+    history: {
+      title: 'Histórico',
+      all: 'Todos os medicamentos',
+      medication: 'Medicamento',
+      view: 'Visualização',
+      month: 'Mês',
+      year: 'Ano',
+      previous: 'Anterior',
+      next: 'Próximo',
+      adherence: 'Adesão',
+      streak: 'Sem falhar',
+      days: { one: '{count} dia', other: '{count} dias' },
+      taken: 'Tomadas',
+      missed: 'Perdidas',
+      skipped: 'Puladas',
+      full: 'Completo',
+      partial: 'Incompleto',
+      nothing: 'Nada registrado neste dia.',
+      add: 'Adicionar uma dose',
+      tookIt: 'Tomei',
+      editTime: 'Alterar o horário',
+      notTaken: 'perdida',
     },
   },
 

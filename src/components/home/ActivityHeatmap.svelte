@@ -2,6 +2,7 @@
   import type { ActivityDay } from '$lib/db/schema'
   import { heatmap, type HeatCell } from '$lib/stats/home'
   import { parseDayKey } from '$lib/utils/dates'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   interface Props {
@@ -26,9 +27,13 @@
   let grid = $derived(heatmap(rows, today, weeks))
   let active = $derived(grid.flat().filter((c) => c.value > 0))
 
-  const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
-  const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short' })
-  const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' })
+  const dayFormat = new Intl.DateTimeFormat(dateLocale(), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+  const monthFormat = new Intl.DateTimeFormat(dateLocale(), { month: 'short' })
+  const weekdayFormat = new Intl.DateTimeFormat(dateLocale(), { weekday: 'narrow' })
 
   /** A month name above the first week that starts in it. */
   let months = $derived(

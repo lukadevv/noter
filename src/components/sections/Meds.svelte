@@ -5,9 +5,11 @@
   import Dialog from '../ui/Dialog.svelte'
   import MedCard from '../meds/MedCard.svelte'
   import MedDialog from '../meds/MedDialog.svelte'
+  import MedHistory from '../meds/MedHistory.svelte'
   import { meds } from '$lib/meds/store.svelte'
   import { startOfDay } from '$lib/meds/schedule'
-  import { dayKey, parseDayKey } from '$lib/utils/dates'
+  import { atTime, clockTime, timeValue } from '$lib/meds/records'
+  import { dayKey } from '$lib/utils/dates'
   import type { Med } from '$lib/db/schema'
   import { flipDuration, rise } from '$lib/ui/motion.svelte'
   import { flip } from 'svelte/animate'
@@ -17,6 +19,8 @@
 
   let editing = $state<Med | null | 'new'>(null)
   let takingAt = $state<Med | null>(null)
+  /** The medication whose history is open; null is all of them. */
+  let history = $state<{ med: Med | null } | null>(null)
   let takenDay = $state('')
   let takenTime = $state('')
   let maxDay = $state('')
@@ -30,36 +34,36 @@
   }
 
   function openTakeAt(med: Med) {
-    const now = new Date()
-    takenDay = maxDay = dayKey(now)
-    takenTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+    takenDay = maxDay = dayKey()
+    takenTime = timeValue(Date.now())
     takingAt = med
   }
 
-  /** The chosen day and time as a timestamp, or null when either is missing. */
-  function takenTimestamp(): number | null {
-    const day = parseDayKey(takenDay)
-    const [h, m] = takenTime.split(':').map(Number)
-    if (!day || h === undefined || m === undefined || Number.isNaN(h) || Number.isNaN(m)) return null
-    day.setHours(h, m, 0, 0)
-    return day.getTime()
-  }
-
-  let takenAtValue = $derived(takingAt ? takenTimestamp() : null)
+  let takenAtValue = $derived(takingAt ? atTime(takenDay, takenTime) : null)
   // Date.now(), not meds.now: that one only ticks every 30 seconds.
   let inFuture = $derived(takenAtValue !== null && takenAtValue > Date.now())
 
   async function confirmTakeAt() {
-    if (!takingAt || takenAtValue === null || inFuture) return
-    const med = takingAt
+    // Read before closing the dialog: without it there is no chosen time.
+    const [med, at] = [takingAt, takenAtValue]
+    if (!med || at === null || inFuture) return
     takingAt = null
-    await meds.requestTake(med.id, takenAtValue)
+    await meds.requestTake(med.id, at)
   }
 </script>
 
 <div class="page" data-testid="meds">
   <PageHeader title={t('nav.meds')} subtitle={t('meds.about')}>
     {#snippet actions()}
+      {#if meds.meds.length > 0}
+        <button
+          class="btn btn--pill"
+          data-testid="med-history-open"
+          onclick={() => (history = { med: null })}
+        >
+          <Icon name="history" size={14} />{t('meds.history.title')}
+        </button>
+      {/if}
       <button class="btn btn--primary btn--pill" data-testid="add-med" onclick={() => (editing = 'new')}>
         <Icon name="plus" size={14} />{t('meds.add')}
       </button>
@@ -76,7 +80,12 @@
     <div class="list">
       {#each meds.meds as med, i (med.id)}
         <div class="enter" style="--i: {i}" animate:flip={{ duration: flipDuration() }}>
-          <MedCard {med} onedit={(m) => (editing = m)} ontakeat={openTakeAt} />
+          <MedCard
+            {med}
+            onedit={(m) => (editing = m)}
+            ontakeat={openTakeAt}
+            onhistory={(m) => (history = { med: m })}
+          />
         </div>
       {/each}
     </div>
@@ -91,12 +100,7 @@
                 class="dot"
                 style="--c: {meds.meds.find((m) => m.id === dose.medId)?.color ?? 'var(--accent)'}"
               ></span>
-              <span class="time"
-                >{new Date(dose.takenAt).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}</span
-              >
+              <span class="time">{clockTime(dose.takenAt)}</span>
               <span class="what truncate">{nameOf(dose.medId)}</span>
               <span class="faint"
                 >{dose.status === 'skipped' ? t('meds.skipped') : t('meds.takenPast')}</span
@@ -118,6 +122,10 @@
 
 {#if editing}
   <MedDialog med={editing === 'new' ? null : editing} onclose={() => (editing = null)} />
+{/if}
+
+{#if history}
+  <MedHistory med={history.med} onclose={() => (history = null)} />
 {/if}
 
 {#if takingAt}

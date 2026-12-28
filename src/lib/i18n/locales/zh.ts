@@ -28,6 +28,7 @@ const zh: Messages = {
     hoursAgo: '{count} 小时前',
     daysAgo: '{count} 天前',
     back: '返回',
+    imageNote: '图片',
   },
 
   sidebar: {
@@ -58,6 +59,21 @@ const zh: Messages = {
     defaultFolderName: '新建文件夹',
     encryptedFolder: '已加密的文件夹',
     rename: '重命名',
+    folders: '文件夹',
+    folderName: '文件夹名称',
+    deleteEncryptedTitle: '永久删除“{name}”？',
+    deleteEncryptedBody: {
+      other:
+        '此文件夹已加密，只有它的密码短语能打开其中的内容，所以里面的 {count} 条笔记不能放进回收站，会立即删除。要保留它们，请先移除加密。',
+    },
+    deleteMixedTitle: '删除“{name}”及其中的所有内容？',
+    deleteMixedLost: {
+      other:
+        '其中的加密文件夹里有 {count} 条笔记。只有该文件夹的密码短语能打开它们，所以它们不能放进回收站，会立即删除。要保留它们，请先移除加密。',
+    },
+    deleteMixedTrashed: {
+      other: '另外 {count} 条笔记会移到回收站。',
+    },
   },
 
   list: {
@@ -83,6 +99,31 @@ const zh: Messages = {
     restoreSelected: '恢复所选笔记',
     deleteSelectedForever: '永久删除所选笔记',
     noFolder: '全部笔记（无文件夹）',
+    viewOptions: '排序和筛选',
+    clearFilters: '清除筛选',
+    removeFilter: '移除筛选：{filter}',
+    noneMatchFilters: '没有符合这些筛选条件的笔记。',
+    sort: {
+      updated: '修改时间',
+      created: '创建时间',
+      title: '标题',
+      newest: '最新在前',
+      oldest: '最早在前',
+      az: 'A 到 Z',
+      za: 'Z 到 A',
+    },
+    filter: {
+      pinned: '已置顶',
+      tasks: '有待办任务',
+      images: '有图片',
+      since: '修改于',
+    },
+    since: {
+      0: '任何时间',
+      1: '今天修改',
+      7: '最近 7 天',
+      30: '最近 30 天',
+    },
   },
 
   note: {
@@ -115,6 +156,12 @@ const zh: Messages = {
     lockedHint: '已锁定--点按锁图标即可编辑',
     lockedToast: '笔记已锁定，不会被误改。',
     unlockedToast: '笔记已解锁，可以编辑。',
+    image: {
+      remove: '移除图片',
+      removed: '图片已移除。',
+    },
+    focus: '专注模式',
+    exitFocus: '退出专注模式',
   },
 
   board: {
@@ -376,7 +423,7 @@ const zh: Messages = {
       enable: '显示通知',
       enableHint: '计时器响铃或到服药时间时。',
       web: '在浏览器中，只要 Noter 处于打开状态（即使在后台标签页）就会显示提醒。关闭标签页后将无法响铃--在手机上安装应用可获得始终送达的提醒。',
-      desktop: '在电脑上，只要 Noter 在运行（即使窗口最小化）提醒都会响铃。',
+      desktop: '在电脑上，只要 Noter 在运行（即使最小化或在托盘中）提醒都会响铃。',
       android: '在 Android 上，提醒交由系统安排，即使 Noter 已关闭也会送达。',
       denied: '未允许通知。',
       granted: '已允许通知。',
@@ -460,6 +507,22 @@ const zh: Messages = {
         habits: '习惯',
       },
     },
+    desktop: {
+      title: '在这台电脑上',
+      autostart: '随电脑启动',
+      autostartHint: 'Noter 会在托盘中打开，不显示窗口，闹钟和提醒随时就绪。',
+      autostartBlocked: '已被 Windows 关闭。请在“任务管理器 → 启动应用”中开启。',
+      autostartFailed: '系统不允许此更改。',
+      closeToTray: '关闭窗口后继续在托盘运行',
+      closeToTrayHint: '闹钟和提醒会继续工作。要完全关闭 Noter，请右键单击托盘图标。',
+      trayOpen: '打开 Noter',
+      trayQuit: '退出',
+      trayTitle: 'Noter 会留在托盘中',
+      trayBody:
+        '窗口会关闭，但闹钟和提醒会继续工作。单击时钟旁的图标可返回，右键单击可退出。可在“设置 → 常规”中更改。',
+      trayOk: '知道了',
+      web: '要随电脑启动，请将 Noter 安装为应用，打开 chrome://apps 或 edge://apps，并开启登录时启动。',
+    },
   },
 
   theme: {
@@ -512,7 +575,7 @@ const zh: Messages = {
     title: '文件夹外观',
     icon: '图标',
     accent: '强调色',
-    accentHint: '进入该文件夹时，它的强调色会为界面染色，但不会改变你的主题。',
+    accentHint: '文件夹、它的列表和其中的笔记会使用这个颜色，应用的其余部分保持你的主题。',
     noAccent: '无强调色',
   },
 
@@ -645,6 +708,9 @@ const zh: Messages = {
     folderLocked: '请先解锁文件夹。',
     backupNeedsPassphrase: '加密备份需要密码--请在设置中运行。',
     secretsSkipped: '此备份中的保险库条目属于另一个保险库，未导入。',
+    noteUnfiled: '笔记已移出文件夹。',
+    folderMoved: '文件夹已移动。',
+    notSaved: '未能保存。请检查设备的可用空间。',
   },
 
   menu: {
@@ -889,6 +955,8 @@ const zh: Messages = {
     minutes: '分钟',
     seconds: '秒',
     deletePresetTitle: '删除“{label}”？',
+    stopAll: '全部停止',
+    stopForGood: '停止且不再重复',
   },
 
   sounds: {
@@ -1001,6 +1069,31 @@ const zh: Messages = {
       },
       anyway: '仍然记录',
       cancel: '不记录',
+    },
+    takenToday: '今天已服用 {times}',
+    loggedSkip: '{name}：已跳过本次',
+    history: {
+      title: '历史记录',
+      all: '所有药物',
+      medication: '药物',
+      view: '视图',
+      month: '月',
+      year: '年',
+      previous: '上一个',
+      next: '下一个',
+      adherence: '依从率',
+      streak: '未漏服',
+      days: { other: '{count} 天' },
+      taken: '已服用',
+      missed: '漏服',
+      skipped: '跳过',
+      full: '全部服用',
+      partial: '部分服用',
+      nothing: '这一天没有记录。',
+      add: '补记一次',
+      tookIt: '其实已服用',
+      editTime: '修改时间',
+      notTaken: '漏服',
     },
   },
 

@@ -24,6 +24,7 @@ const de: Messages = {
     hoursAgo: 'vor {count} Std.',
     daysAgo: 'vor {count} T.',
     back: 'Zurück',
+    imageNote: 'Bild',
   },
 
   sidebar: {
@@ -55,6 +56,24 @@ const de: Messages = {
     defaultFolderName: 'Neuer Ordner',
     encryptedFolder: 'Verschlüsselter Ordner',
     rename: 'Umbenennen',
+    folders: 'Ordner',
+    folderName: 'Ordnername',
+    deleteEncryptedTitle: '„{name}“ endgültig löschen?',
+    deleteEncryptedBody: {
+      one: 'Dieser Ordner ist verschlüsselt und nur seine Passphrase öffnet den Inhalt. Seine {count} Notiz kann daher nicht im Papierkorb bleiben und wird jetzt gelöscht. Um sie zu behalten, entferne zuerst die Verschlüsselung.',
+      other:
+        'Dieser Ordner ist verschlüsselt und nur seine Passphrase öffnet den Inhalt. Seine {count} Notizen können daher nicht im Papierkorb bleiben und werden jetzt gelöscht. Um sie zu behalten, entferne zuerst die Verschlüsselung.',
+    },
+    deleteMixedTitle: '„{name}“ mit allem darin löschen?',
+    deleteMixedLost: {
+      one: 'Darin liegt {count} Notiz in einem verschlüsselten Ordner. Nur dessen Passphrase öffnet sie. Sie kann daher nicht im Papierkorb bleiben und wird jetzt gelöscht. Um sie zu behalten, entferne zuerst die Verschlüsselung.',
+      other:
+        'Darin liegen {count} Notizen in verschlüsselten Ordnern. Nur deren Passphrase öffnet sie. Sie können daher nicht im Papierkorb bleiben und werden jetzt gelöscht. Um sie zu behalten, entferne zuerst die Verschlüsselung.',
+    },
+    deleteMixedTrashed: {
+      one: '{count} weitere Notiz geht in den Papierkorb.',
+      other: '{count} weitere Notizen gehen in den Papierkorb.',
+    },
   },
 
   list: {
@@ -80,6 +99,31 @@ const de: Messages = {
     restoreSelected: 'Ausgewählte Notizen wiederherstellen',
     deleteSelectedForever: 'Ausgewählte Notizen endgültig löschen',
     noFolder: 'Alle Notizen (ohne Ordner)',
+    viewOptions: 'Sortieren und filtern',
+    clearFilters: 'Filter entfernen',
+    removeFilter: 'Filter entfernen: {filter}',
+    noneMatchFilters: 'Keine Notiz passt zu diesen Filtern.',
+    sort: {
+      updated: 'Zuletzt geändert',
+      created: 'Erstellungsdatum',
+      title: 'Titel',
+      newest: 'Neueste zuerst',
+      oldest: 'Älteste zuerst',
+      az: 'A bis Z',
+      za: 'Z bis A',
+    },
+    filter: {
+      pinned: 'Angeheftet',
+      tasks: 'Mit offenen Aufgaben',
+      images: 'Mit Bildern',
+      since: 'Geändert',
+    },
+    since: {
+      0: 'Jederzeit',
+      1: 'Heute geändert',
+      7: 'Letzte 7 Tage',
+      30: 'Letzte 30 Tage',
+    },
   },
 
   note: {
@@ -112,6 +156,12 @@ const de: Messages = {
     lockedHint: 'Gesperrt – tippe auf das Schloss zum Bearbeiten',
     lockedToast: 'Notiz gesperrt, sie lässt sich nicht mehr versehentlich ändern.',
     unlockedToast: 'Notiz zum Bearbeiten entsperrt.',
+    image: {
+      remove: 'Bild entfernen',
+      removed: 'Bild entfernt.',
+    },
+    focus: 'Fokusmodus',
+    exitFocus: 'Fokusmodus beenden',
   },
 
   board: {
@@ -380,7 +430,8 @@ const de: Messages = {
       enable: 'Benachrichtigungen anzeigen',
       enableHint: 'Wenn ein Timer klingelt oder eine Einnahme fällig ist.',
       web: 'Im Browser erscheinen Erinnerungen, solange Noter offen ist, auch im Hintergrund-Tab. Ist der Tab geschlossen, kann nichts klingeln – installiere die App auf dem Handy für zuverlässige Erinnerungen.',
-      desktop: 'Am Computer klingeln Erinnerungen, solange Noter läuft, auch bei minimiertem Fenster.',
+      desktop:
+        'Am Computer klingeln Erinnerungen, solange Noter läuft, auch minimiert oder im Infobereich.',
       android:
         'Unter Android übernimmt das System die Erinnerungen, sie kommen auch bei geschlossener App an.',
       denied: 'Benachrichtigungen wurden nicht erlaubt.',
@@ -469,6 +520,25 @@ const de: Messages = {
         habits: 'Gewohnheiten',
       },
     },
+    desktop: {
+      title: 'Auf diesem Computer',
+      autostart: 'Mit dem Computer starten',
+      autostartHint:
+        'Noter öffnet sich im Infobereich, ohne Fenster, damit Wecker und Erinnerungen bereit sind.',
+      autostartBlocked:
+        'Windows hat es ausgeschaltet. Einschalten unter Task-Manager → Autostart von Apps.',
+      autostartFailed: 'Das System hat die Änderung nicht zugelassen.',
+      closeToTray: 'Beim Schließen im Infobereich weiterlaufen',
+      closeToTrayHint:
+        'Wecker und Erinnerungen laufen weiter. Um Noter ganz zu beenden, klicke mit rechts auf das Symbol im Infobereich.',
+      trayOpen: 'Noter öffnen',
+      trayQuit: 'Beenden',
+      trayTitle: 'Noter bleibt im Infobereich',
+      trayBody:
+        'Das Fenster schließt sich, aber Wecker und Erinnerungen laufen weiter. Klicke auf das Symbol neben der Uhr, um zurückzukehren, oder mit rechts, um zu beenden. Änderbar unter Einstellungen → Allgemein.',
+      trayOk: 'Verstanden',
+      web: 'Um es mit dem Computer zu starten, installiere Noter als App, öffne chrome://apps oder edge://apps und aktiviere den Start bei der Anmeldung.',
+    },
   },
 
   theme: {
@@ -522,7 +592,7 @@ const de: Messages = {
     icon: 'Symbol',
     accent: 'Akzent',
     accentHint:
-      'Der Akzent des Ordners färbt die Oberfläche, solange du darin bist, ohne dein Design zu ändern.',
+      'Der Ordner, seine Liste und seine Notizen nehmen diese Farbe an. Der Rest der App behält dein Design.',
     noAccent: 'Kein Akzent',
   },
 
@@ -675,6 +745,9 @@ const de: Messages = {
       'Die verschlüsselte Sicherung braucht ihre Passphrase – starte sie in den Einstellungen.',
     secretsSkipped:
       'Die Tresoreinträge dieser Sicherung gehören zu einem anderen Tresor und wurden nicht importiert.',
+    noteUnfiled: 'Notiz aus dem Ordner genommen.',
+    folderMoved: 'Ordner verschoben.',
+    notSaved: 'Das konnte nicht gespeichert werden. Prüfe den freien Speicherplatz.',
   },
 
   menu: {
@@ -937,6 +1010,8 @@ const de: Messages = {
     minutes: 'Minuten',
     seconds: 'Sekunden',
     deletePresetTitle: '„{label}“ löschen?',
+    stopAll: 'Alle stoppen',
+    stopForGood: 'Stoppen, nicht wiederholen',
   },
 
   sounds: {
@@ -1055,6 +1130,31 @@ const de: Messages = {
       },
       anyway: 'Trotzdem erfassen',
       cancel: 'Nicht erfassen',
+    },
+    takenToday: 'Heute genommen {times}',
+    loggedSkip: '{name}: Dosis ausgelassen',
+    history: {
+      title: 'Verlauf',
+      all: 'Alle Medikamente',
+      medication: 'Medikament',
+      view: 'Ansicht',
+      month: 'Monat',
+      year: 'Jahr',
+      previous: 'Zurück',
+      next: 'Weiter',
+      adherence: 'Einhaltung',
+      streak: 'Ohne Auslassen',
+      days: { one: '{count} Tag', other: '{count} Tage' },
+      taken: 'Genommen',
+      missed: 'Verpasst',
+      skipped: 'Ausgelassen',
+      full: 'Vollständig',
+      partial: 'Unvollständig',
+      nothing: 'An diesem Tag ist nichts eingetragen.',
+      add: 'Dosis eintragen',
+      tookIt: 'Doch genommen',
+      editTime: 'Uhrzeit ändern',
+      notTaken: 'verpasst',
     },
   },
 

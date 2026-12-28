@@ -27,12 +27,25 @@ export function folderTargets(run: (folderId: string) => void, current?: string)
   ]
 }
 
-function trashWithUndo(id: string) {
-  void notes.trash(id)
-  ui.toast(t('toast.movedToTrash'), 'info', {
-    label: t('toast.undo'),
-    run: () => void notes.restore(id),
-  })
+/** Moves a note to the trash and, once it is there, offers to take it back. */
+export async function trashWithUndo(id: string): Promise<void> {
+  const undo = await notes.trash(id)
+  ui.toast(t('toast.movedToTrash'), 'info', { label: t('toast.undo'), run: () => void undo() })
+}
+
+/**
+ * Moves notes to a folder, all of them or none, and offers to take them back.
+ * Resolves to whether there was anything to move.
+ */
+export async function moveWithUndo(ids: string[], folderId: string): Promise<boolean> {
+  const back = await notes.move(ids.map((id) => ({ id, folderId })))
+  if (back.length === 0) return false
+  const message =
+    back.length > 1
+      ? t('toast.notesMoved', { count: back.length })
+      : t(folderId === ROOT ? 'toast.noteUnfiled' : 'toast.noteMoved')
+  ui.toast(message, 'ok', { label: t('toast.undo'), run: () => void notes.move(back) })
+  return true
 }
 
 export interface NoteMenuOptions {
@@ -63,7 +76,7 @@ export function noteMenuItems(note: Note, options: NoteMenuOptions = {}): MenuIt
   return [
     {
       id: 'pin',
-      label: t(note.pinned ? 'note.menu.unpin' : 'note.menu.pin'),
+      label: t(note.pinned || note.pinnedInFolder ? 'note.menu.unpin' : 'note.menu.pin'),
       icon: 'pin',
       run: () => void notes.togglePin(id),
     },
@@ -77,9 +90,7 @@ export function noteMenuItems(note: Note, options: NoteMenuOptions = {}): MenuIt
       id: 'move',
       label: t('menu.moveTo'),
       icon: 'folder',
-      submenu: folderTargets((folderId) => {
-        void notes.move(id, folderId).then(() => ui.toast(t('toast.noteMoved'), 'ok'))
-      }, note.folderId),
+      submenu: folderTargets((folderId) => void moveWithUndo([id], folderId), note.folderId),
     },
     {
       id: 'template',
@@ -113,7 +124,7 @@ export function noteMenuItems(note: Note, options: NoteMenuOptions = {}): MenuIt
       icon: 'trash',
       danger: true,
       separatorBefore: true,
-      run: () => trashWithUndo(id),
+      run: () => void trashWithUndo(id),
     },
   ]
 }

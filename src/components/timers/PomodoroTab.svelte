@@ -10,6 +10,7 @@
   import { press } from '$lib/ui/press'
   import type { PomodoroPhase } from '$lib/db/schema'
   import { dayKey } from '$lib/utils/dates'
+  import { dateLocale } from '$lib/i18n/date-locale.svelte'
   import { t } from '$lib/i18n/index.svelte'
 
   timers.start()
@@ -72,7 +73,7 @@
 
   const PHASES: PomodoroPhase[] = ['focus', 'short', 'long']
   const days = (i: number) =>
-    new Date(Date.now() - (6 - i) * 86_400_000).toLocaleDateString([], { weekday: 'short' })
+    new Date(Date.now() - (6 - i) * 86_400_000).toLocaleDateString(dateLocale(), { weekday: 'short' })
 </script>
 
 <div class="pomodoro" style="--phase: {color}">

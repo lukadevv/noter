@@ -1,8 +1,9 @@
 import { db } from '../db'
 import { ROOT, type Note } from '../schema'
-import { createNote, deleteNoteForever, updateNote, type NewNoteInput } from './notes'
+import { createNote, deleteNoteForever, restoreNote, type NewNoteInput } from './notes'
 import { dayKey } from '$lib/utils/dates'
 import type { DailyNoteSettings } from './settings'
+import { dateLocale } from '$lib/i18n/date-locale.svelte'
 
 /**
  * Daily notes are created lazily and never on a schedule.
@@ -19,11 +20,11 @@ export function formatDailyTitle(key: string, format: string): string {
 
   return format
     .replace(/YYYY/g, year)
-    .replace(/MMMM/g, date.toLocaleDateString(undefined, { month: 'long' }))
-    .replace(/MMM/g, date.toLocaleDateString(undefined, { month: 'short' }))
+    .replace(/MMMM/g, date.toLocaleDateString(dateLocale(), { month: 'long' }))
+    .replace(/MMM/g, date.toLocaleDateString(dateLocale(), { month: 'short' }))
     .replace(/MM/g, month)
-    .replace(/DDDD/g, date.toLocaleDateString(undefined, { weekday: 'long' }))
-    .replace(/DDD/g, date.toLocaleDateString(undefined, { weekday: 'short' }))
+    .replace(/DDDD/g, date.toLocaleDateString(dateLocale(), { weekday: 'long' }))
+    .replace(/DDD/g, date.toLocaleDateString(dateLocale(), { weekday: 'short' }))
     .replace(/DD/g, day)
 }
 
@@ -39,7 +40,7 @@ export async function openDailyNote(
 ): Promise<Note> {
   const existing = await findDailyNote(key)
   if (existing) {
-    if (existing.deletedAt > 0) await updateNote(existing.id, { deletedAt: 0 })
+    if (existing.deletedAt > 0) await restoreNote(existing.id)
     return existing
   }
 
@@ -76,7 +77,10 @@ const SCRATCHPAD_TITLE = 'Scratchpad'
  */
 export async function getScratchpad(): Promise<Note> {
   const existing = await db.notes.where('system').equals('scratchpad').first()
-  if (existing) return existing
+  if (existing) {
+    if (existing.deletedAt > 0) await restoreNote(existing.id)
+    return existing
+  }
   return createNote({ title: SCRATCHPAD_TITLE, folderId: ROOT, system: 'scratchpad' })
 }
 

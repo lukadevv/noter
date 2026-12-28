@@ -1,16 +1,19 @@
 import { expect, test } from '@playwright/test'
 import {
   closeSettings,
+  closeToast,
   createFolder,
   createNote,
   createNoteWith,
   editorText,
   noteByTitle,
+  notePersisted,
   renameFolder,
   folderMenu,
   noteMenu,
   openApp,
   openSettings,
+  settleAutosave,
   typeMarkdown,
 } from './helpers'
 
@@ -122,6 +125,62 @@ test.describe('notes and folders', () => {
     await page.getByLabel('Pin note').click()
 
     await expect(page.getByTestId('note-item').first()).toContainText('Older note')
+  })
+
+  test('unpins a note that is moved to the trash, unless that is undone', async ({ page }) => {
+    await createNoteWith(page, 'Pinned note')
+    const item = page.getByTestId('note-item')
+    const pin = item.locator('[title="Pinned"]')
+    await page.getByLabel('Pin note').click()
+    await expect(pin).toHaveCount(1)
+
+    // Undo brings it back as it was.
+    await noteMenu(page, 'Move to trash')
+    await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click()
+    await expect(pin).toHaveCount(1)
+
+    await item.click()
+    await noteMenu(page, 'Move to trash')
+    await page.getByTestId('view-trash').click()
+    await expect(item).toHaveCount(1)
+    await expect(pin).toHaveCount(0)
+    await item.click()
+    await expect(page.getByTestId('pin-note')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Restore' }).click()
+    await page.getByTestId('view-all').click()
+    await expect(item).toHaveCount(1)
+    await expect(pin).toHaveCount(0)
+  })
+
+  test('unpins an archived note', async ({ page }) => {
+    await createNoteWith(page, 'Shelved note')
+    await page.getByLabel('Pin note').click()
+    await noteMenu(page, 'Archive')
+    await page.getByTestId('view-archive').click()
+    const item = page.getByTestId('note-item')
+    await expect(item.locator('[title="Pinned"]')).toHaveCount(1)
+    await item.click()
+    await page.getByLabel('Unpin note').click()
+    await expect(item.locator('[title="Pinned"]')).toHaveCount(0)
+  })
+
+  test('leaves links alone when a title is only looked at', async ({ page }) => {
+    await createNoteWith(page, 'Linked note')
+    await createNote(page)
+    await page.keyboard.insertText('See [[Linked note]]')
+    await settleAutosave(page, 'See')
+
+    // The note has no title of its own: its first line stands in for it.
+    await page.getByTestId('note-item').filter({ hasNotText: 'See' }).click()
+    await page.getByTestId('note-title').click()
+    await page.getByTestId('note-title').blur()
+    await expect.poll(() => notePersisted(page, '[[Linked note]]')).toBe(true)
+
+    // Giving it a real one does repoint them.
+    await page.getByTestId('note-title').fill('Better name')
+    await page.getByTestId('note-title').blur()
+    await expect.poll(() => notePersisted(page, '[[Better name]]')).toBe(true)
   })
 
   test('deletes a folder and sends its notes to the trash', async ({ page }) => {
@@ -263,5 +322,42 @@ test.describe('notes and folders', () => {
     // The title field stays empty; the heading is only a placeholder.
     await expect(page.getByTestId('note-title')).toHaveValue('')
     expect(await editorText(page)).toContain('A derived heading')
+  })
+
+  test('moves a note to the trash after a save the device refused', async ({ page }) => {
+    await createNoteWith(page, 'First')
+    await createNoteWith(page, 'Second')
+
+    // A full disk, for as long as the switch is on.
+    await page.evaluate(() => {
+      const state = window as unknown as { __full: boolean }
+      state.__full = true
+      const put = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: [unknown]) {
+        if (state.__full && this.name === 'notes') throw new DOMException('full', 'QuotaExceededError')
+        return put.apply(this, args)
+      }
+    })
+    const toast = (text: string) => page.getByTestId('toast').filter({ hasText: text })
+    await page.locator('.cm-content').press('ControlOrMeta+End')
+    await page.keyboard.insertText(' edited')
+    await closeToast(page, 'This could not be saved')
+
+    // Refused outright, it does not claim to have worked.
+    await noteByTitle(page, 'First').click()
+    await noteMenu(page, 'Move to trash')
+    await expect(toast('This could not be saved').last()).toBeVisible()
+    expect(await toast('Moved to trash').count()).toBe(0)
+    await expect(page.getByTestId('note-item')).toHaveCount(2)
+
+    // With space again it works at the first try, without an edit in between.
+    await page.evaluate(() => {
+      ;(window as unknown as { __full: boolean }).__full = false
+    })
+    await noteMenu(page, 'Move to trash')
+    await expect(toast('Moved to trash')).toBeVisible()
+    await expect(page.getByTestId('note-item')).toHaveCount(1)
+    await toast('Moved to trash').getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByTestId('note-item')).toHaveCount(2)
   })
 })

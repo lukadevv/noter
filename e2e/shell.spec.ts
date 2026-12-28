@@ -89,34 +89,57 @@ test.describe('app shell', () => {
     await expect(row).toHaveClass(/row--active/)
   })
 
-  test("keeps a folder's accent colour inside Notes only", async ({ page }) => {
+  test('gives each folder its own colour, without repainting the open note', async ({ page }) => {
     await openApp(page)
-    const row = await createFolder(page, 'Green')
-    await folderMenu(page, row, 'Appearance')
-    await page
-      .getByRole('button', { name: /^Accent #/ })
-      .nth(3)
-      .click()
-    await page.getByRole('button', { name: 'Apply' }).click()
-    await row.getByTestId('folder-label').click()
-
-    const accent = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))
-    await expect.poll(accent).not.toBe('')
-    const tinted = await accent()
-
-    // The tint stops at the navigation, which always shows the app's own colour.
-    const navAccent = () =>
-      page.evaluate(() =>
-        getComputedStyle(document.querySelector('nav.rail')!).getPropertyValue('--accent').trim(),
+    const paint = async (name: string, swatch: number) => {
+      const row = await createFolder(page, name)
+      await createNoteWith(page, `${name} note`)
+      await folderMenu(page, row, 'Appearance')
+      await page
+        .getByRole('button', { name: /^Accent #/ })
+        .nth(swatch)
+        .click()
+      await page.getByRole('button', { name: 'Apply' }).click()
+      await expect(page.getByRole('dialog')).toBeHidden()
+      return row
+    }
+    const accentOf = (selector: string) =>
+      page.evaluate(
+        (s) => getComputedStyle(document.querySelector(s)!).getPropertyValue('--accent').trim(),
+        selector,
       )
-    expect(await navAccent()).not.toBe(tinted)
+    const note = () => accentOf('[data-testid="note-view"]')
+    const list = () => accentOf('[data-testid="note-list"]')
+    const app = () => accentOf('nav.rail')
 
-    // Leaving Notes puts the theme's own accent back.
+    const green = await paint('Green', 4)
+    const pink = await paint('Pink', 0)
+    // The pink folder's note is open, inside its own folder.
+    await expect(page.getByTestId('note-title')).toHaveAttribute('placeholder', 'Pink note')
+    const pinkAccent = await note()
+    expect(await list()).toBe(pinkAccent)
+    expect(await app()).not.toBe(pinkAccent)
+
+    // Selecting another folder repaints the list, not the note.
+    await green.getByTestId('folder-label').click()
+    await expect.poll(list).not.toBe(pinkAccent)
+    const greenAccent = await list()
+    expect(await note()).toBe(pinkAccent)
+    expect(greenAccent).not.toBe(await app())
+
+    // "All notes" has the app's colour, and each note keeps its folder's.
+    await page.getByTestId('view-all').click()
+    await expect.poll(list).toBe(await app())
+    expect(await note()).toBe(pinkAccent)
+    await page.getByTestId('note-item').filter({ hasText: 'Green note' }).click()
+    await expect.poll(note).toBe(greenAccent)
+
+    // Nothing leaks to the rest of the app.
     await page.getByTestId('nav-vault').click()
-    await expect.poll(accent).toBe('')
-    await page.getByTestId('nav-notes').click()
-    await row.getByTestId('folder-label').click()
-    await expect.poll(accent).toBe(tinted)
+    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe(
+      await app(),
+    )
+    void pink
   })
 
   test('can leave the notes out of the folder tree', async ({ page }) => {

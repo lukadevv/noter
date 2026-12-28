@@ -3,6 +3,7 @@
   import Field from '../ui/Field.svelte'
   import Switch from '../ui/Switch.svelte'
   import Dialog from '../ui/Dialog.svelte'
+  import PasswordInput from '../ui/PasswordInput.svelte'
   import Icon from '../Icon.svelte'
   import { theme } from '$lib/stores/theme.svelte'
   import { ui } from '$lib/stores/ui.svelte'
@@ -22,6 +23,7 @@
   let changing = $state(false)
   let current = $state('')
   let next = $state('')
+  let shown = $state(false)
   let repeat = $state('')
   let error = $state('')
   let busy = $state(false)
@@ -120,27 +122,27 @@
 {#if changing}
   <Dialog label={t('settings.vault.change')} icon="key-round" size="sm" onclose={closeChange}>
     <form class="form" onsubmit={change}>
-      <label class="stack">
-        <span>{t('settings.vault.current')}</span>
-        <input
-          class="input"
-          type="password"
+      <div class="stack">
+        <label for="vault-current">{t('settings.vault.current')}</label>
+        <PasswordInput
+          id="vault-current"
           autocomplete="current-password"
           data-autofocus
+          bind:shown
           bind:value={current}
         />
-      </label>
-      <label class="stack">
-        <span>{t('settings.vault.new')}</span>
-        <input class="input" type="password" autocomplete="new-password" bind:value={next} />
-      </label>
+      </div>
+      <div class="stack">
+        <label for="vault-next">{t('settings.vault.new')}</label>
+        <PasswordInput id="vault-next" autocomplete="new-password" bind:shown bind:value={next} />
+      </div>
       {#if next}<p class="faint small">
           {t(`vault.strength.${strengthOf(next).level}`)} · {t('vault.minLength')}
         </p>{/if}
-      <label class="stack">
-        <span>{t('vault.repeatPassword')}</span>
-        <input class="input" type="password" autocomplete="new-password" bind:value={repeat} />
-      </label>
+      <div class="stack">
+        <label for="vault-repeat">{t('vault.repeatPassword')}</label>
+        <PasswordInput id="vault-repeat" autocomplete="new-password" bind:shown bind:value={repeat} />
+      </div>
       {#if repeat && repeat !== next}<p class="error">{t('lock.mismatch')}</p>{/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <div class="row">

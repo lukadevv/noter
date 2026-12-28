@@ -24,6 +24,7 @@ const es: Messages = {
     hoursAgo: 'hace {count} h',
     daysAgo: 'hace {count} d',
     back: 'Atrás',
+    imageNote: 'Imagen',
   },
 
   sidebar: {
@@ -55,6 +56,24 @@ const es: Messages = {
     defaultFolderName: 'Nueva carpeta',
     encryptedFolder: 'Carpeta cifrada',
     rename: 'Renombrar',
+    folders: 'Carpetas',
+    folderName: 'Nombre de la carpeta',
+    deleteEncryptedTitle: '¿Eliminar “{name}” para siempre?',
+    deleteEncryptedBody: {
+      one: 'Esta carpeta está cifrada y solo su frase de contraseña abre lo que tiene adentro, así que su {count} nota no puede quedar en la papelera: se elimina ahora. Para conservarla, quitá antes el cifrado.',
+      other:
+        'Esta carpeta está cifrada y solo su frase de contraseña abre lo que tiene adentro, así que sus {count} notas no pueden quedar en la papelera: se eliminan ahora. Para conservarlas, quitá antes el cifrado.',
+    },
+    deleteMixedTitle: '¿Eliminar “{name}” y todo lo que tiene adentro?',
+    deleteMixedLost: {
+      one: 'Adentro hay {count} nota en una carpeta cifrada. Solo la frase de contraseña de esa carpeta la abre, así que no puede quedar en la papelera: se elimina ahora. Para conservarla, quitá antes el cifrado.',
+      other:
+        'Adentro hay {count} notas en carpetas cifradas. Solo la frase de contraseña de esas carpetas las abre, así que no pueden quedar en la papelera: se eliminan ahora. Para conservarlas, quitá antes el cifrado.',
+    },
+    deleteMixedTrashed: {
+      one: '{count} nota más va a la papelera.',
+      other: '{count} notas más van a la papelera.',
+    },
   },
 
   list: {
@@ -80,6 +99,31 @@ const es: Messages = {
     restoreSelected: 'Restaurar las notas seleccionadas',
     deleteSelectedForever: 'Eliminar definitivamente las notas seleccionadas',
     noFolder: 'Todas las notas (sin carpeta)',
+    viewOptions: 'Ordenar y filtrar',
+    clearFilters: 'Quitar filtros',
+    removeFilter: 'Quitar filtro: {filter}',
+    noneMatchFilters: 'Ninguna nota coincide con estos filtros.',
+    sort: {
+      updated: 'Última modificación',
+      created: 'Fecha de creación',
+      title: 'Título',
+      newest: 'Más nuevas primero',
+      oldest: 'Más viejas primero',
+      az: 'De la A a la Z',
+      za: 'De la Z a la A',
+    },
+    filter: {
+      pinned: 'Fijadas',
+      tasks: 'Con tareas pendientes',
+      images: 'Con imágenes',
+      since: 'Modificadas',
+    },
+    since: {
+      0: 'En cualquier momento',
+      1: 'Modificadas hoy',
+      7: 'Últimos 7 días',
+      30: 'Últimos 30 días',
+    },
   },
 
   note: {
@@ -112,6 +156,12 @@ const es: Messages = {
     lockedHint: 'Bloqueada: tocá el candado para editar',
     lockedToast: 'Nota bloqueada: no se puede cambiar sin querer.',
     unlockedToast: 'Nota desbloqueada para editar.',
+    image: {
+      remove: 'Quitar imagen',
+      removed: 'Imagen quitada.',
+    },
+    focus: 'Modo enfoque',
+    exitFocus: 'Salir del modo enfoque',
   },
 
   board: {
@@ -380,7 +430,7 @@ const es: Messages = {
       enableHint: 'Cuando suena un temporizador o toca una toma.',
       web: 'En el navegador, los recordatorios aparecen mientras Noter está abierto, aunque sea en otra pestaña. Con la pestaña cerrada nada puede sonar: instalá la app en el celular para recordatorios que siempre llegan.',
       desktop:
-        'En la computadora, los recordatorios suenan mientras Noter está abierto, aunque la ventana esté minimizada.',
+        'En la computadora, los recordatorios suenan mientras Noter está abierto, aunque esté minimizado o en la bandeja.',
       android:
         'En Android, los recordatorios se programan en el sistema, así que llegan aunque Noter esté cerrado.',
       denied: 'No se permitieron las notificaciones.',
@@ -471,6 +521,25 @@ const es: Messages = {
         habits: 'Hábitos',
       },
     },
+    desktop: {
+      title: 'En esta computadora',
+      autostart: 'Iniciar con la computadora',
+      autostartHint:
+        'Noter se abre en la bandeja, sin mostrar la ventana, así las alarmas y los recordatorios ya están listos.',
+      autostartBlocked:
+        'Windows lo tiene desactivado. Activalo en Administrador de tareas → Aplicaciones de arranque.',
+      autostartFailed: 'El sistema no permitió el cambio.',
+      closeToTray: 'Seguir en la bandeja al cerrar la ventana',
+      closeToTrayHint:
+        'Las alarmas y los recordatorios siguen funcionando. Para cerrar Noter del todo, hacé clic derecho en su ícono de la bandeja.',
+      trayOpen: 'Abrir Noter',
+      trayQuit: 'Salir',
+      trayTitle: 'Noter sigue en la bandeja',
+      trayBody:
+        'La ventana se cierra, pero las alarmas y los recordatorios siguen funcionando. Hacé clic en el ícono junto al reloj para volver, o clic derecho para salir. Podés cambiarlo en Ajustes → General.',
+      trayOk: 'Entendido',
+      web: 'Para iniciarlo con la computadora, instalá Noter como aplicación, abrí chrome://apps o edge://apps y activá que se inicie al iniciar sesión.',
+    },
   },
 
   theme: {
@@ -523,7 +592,7 @@ const es: Messages = {
     title: 'Apariencia de la carpeta',
     icon: 'Icono',
     accent: 'Acento',
-    accentHint: 'El acento de la carpeta tiñe la interfaz mientras estás dentro, sin cambiar tu tema.',
+    accentHint: 'La carpeta, su lista y sus notas toman este color. El resto de la app mantiene tu tema.',
     noAccent: 'Sin acento',
   },
 
@@ -669,6 +738,9 @@ const es: Messages = {
     folderLocked: 'Primero desbloqueá la carpeta.',
     backupNeedsPassphrase: 'La copia cifrada necesita su contraseña: hacela desde Ajustes.',
     secretsSkipped: 'Las entradas de bóveda de esta copia pertenecen a otra bóveda y no se importaron.',
+    noteUnfiled: 'La nota quedó sin carpeta.',
+    folderMoved: 'Carpeta movida.',
+    notSaved: 'No se pudo guardar. Fijate si queda espacio libre en el dispositivo.',
   },
 
   menu: {
@@ -931,6 +1003,8 @@ const es: Messages = {
     minutes: 'Minutos',
     seconds: 'Segundos',
     deletePresetTitle: '¿Eliminar “{label}”?',
+    stopAll: 'Detener todas',
+    stopForGood: 'Detener y no repetir',
   },
 
   sounds: {
@@ -1048,6 +1122,31 @@ const es: Messages = {
       },
       anyway: 'Registrarla igual',
       cancel: 'No registrar',
+    },
+    takenToday: 'Tomada hoy {times}',
+    loggedSkip: '{name}: toma salteada',
+    history: {
+      title: 'Historial',
+      all: 'Toda la medicación',
+      medication: 'Medicamento',
+      view: 'Vista',
+      month: 'Mes',
+      year: 'Año',
+      previous: 'Anterior',
+      next: 'Siguiente',
+      adherence: 'Cumplimiento',
+      streak: 'Sin perder tomas',
+      days: { one: '{count} día', other: '{count} días' },
+      taken: 'Tomadas',
+      missed: 'Perdidas',
+      skipped: 'Salteadas',
+      full: 'Completo',
+      partial: 'Incompleto',
+      nothing: 'No hay nada registrado este día.',
+      add: 'Agregar una toma',
+      tookIt: 'La tomé',
+      editTime: 'Cambiar la hora',
+      notTaken: 'perdida',
     },
   },
 
