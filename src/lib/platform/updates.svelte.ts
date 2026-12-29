@@ -4,7 +4,8 @@
  * - Web: the service worker downloads new versions itself; this only offers
  *   the reload (see pwa.ts).
  * - Desktop installers (Windows .exe/.msi, macOS, Linux AppImage): the Tauri
- *   updater downloads the release, verifies its signature and installs it.
+ *   updater downloads the release, verifies its signature and installs it. Only
+ *   in builds with a signing key (docs/updates.md); the rest do as below.
  * - Microsoft Store: the Store updates the app; nothing to do here.
  * - Linux .deb/.rpm and Android: the latest GitHub release is compared with
  *   this version, and a newer one is offered as a download.
@@ -70,10 +71,11 @@ class Updates {
     const settings = theme.settings.updates
     if (!settings.autoCheck || Date.now() - settings.lastCheck < CHECK_EVERY) return
     if ((await this.detectKind()) === 'web') return
-    await this.check()
+    await this.check(false)
   }
 
-  async check(): Promise<void> {
+  /** Asked for by hand, it also offers a version that was skipped. */
+  async check(byHand = true): Promise<void> {
     if (this.status === 'checking' || this.status === 'downloading') return
     this.status = 'checking'
     this.error = ''
@@ -84,8 +86,11 @@ class Updates {
         // The service worker looks for new builds by itself; a manual check
         // asks it to look now.
         const registration = await navigator.serviceWorker?.getRegistration()
-        await registration?.update()
-        if (this.available?.mode !== 'reload') this.status = 'current'
+        if (!this.available) {
+          await registration?.update()
+          await installed(registration?.installing)
+        }
+        this.status = this.available ? 'available' : 'current'
         return
       }
       if (kind === 'store') {
@@ -93,12 +98,11 @@ class Updates {
         return
       }
       if (kind === 'installer' || kind === 'appimage') {
-        const installed = await this.#checkTauri()
-        if (installed) return
+        if (await this.#checkTauri(byHand)) return
         // Without a signing key in the build the updater cannot verify
         // anything; fall through to the release page so users still hear of it.
       }
-      await this.#checkGitHub(kind)
+      await this.#checkGitHub(kind, byHand)
     } catch (error) {
       this.status = 'error'
       this.error = error instanceof Error ? error.message : String(error)
@@ -106,7 +110,7 @@ class Updates {
   }
 
   /** True when the updater answered (with or without an update). */
-  async #checkTauri(): Promise<boolean> {
+  async #checkTauri(byHand: boolean): Promise<boolean> {
     try {
       const { check } = await import('@tauri-apps/plugin-updater')
       const update = await check()
@@ -115,14 +119,17 @@ class Updates {
         return true
       }
       this.#pending = update
-      this.#offer({ version: update.version, notes: update.body ?? '', mode: 'install', url: RELEASES })
+      this.#offer(
+        { version: update.version, notes: update.body ?? '', mode: 'install', url: RELEASES },
+        byHand,
+      )
       return true
     } catch {
       return false
     }
   }
 
-  async #checkGitHub(kind: InstallKind): Promise<void> {
+  async #checkGitHub(kind: InstallKind, byHand: boolean): Promise<void> {
     const response = await fetch(LATEST_API, { headers: { Accept: 'application/vnd.github+json' } })
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`)
     const release = (await response.json()) as {
@@ -136,18 +143,21 @@ class Updates {
       return
     }
     const asset = kind === 'android' ? pickAsset(release.assets, 'android') : null
-    this.#offer({
-      version: release.tag_name.replace(/^v/, ''),
-      notes: release.body ?? '',
-      mode: 'download',
-      url: asset?.browser_download_url ?? release.html_url,
-    })
+    this.#offer(
+      {
+        version: release.tag_name.replace(/^v/, ''),
+        notes: release.body ?? '',
+        mode: 'download',
+        url: asset?.browser_download_url ?? release.html_url,
+      },
+      byHand,
+    )
   }
 
-  #offer(update: AvailableUpdate): void {
+  #offer(update: AvailableUpdate, byHand: boolean): void {
     this.available = update
     this.status = 'available'
-    this.dismissed = theme.settings.updates.skipped === update.version
+    this.dismissed = !byHand && theme.settings.updates.skipped === update.version
   }
 
   /** "Update now": installs in place, downloads, or reloads, depending on the platform. */
@@ -204,6 +214,14 @@ type DownloadEvent =
   | { event: 'Started'; data: { contentLength?: number } }
   | { event: 'Progress'; data: { chunkLength: number } }
   | { event: 'Finished' }
+
+/** Resolves once a web version that was found has been downloaded, or has failed to. */
+function installed(worker: ServiceWorker | null | undefined): Promise<void> {
+  return new Promise((resolve) => {
+    if (worker?.state !== 'installing') return resolve()
+    worker.addEventListener('statechange', () => resolve(), { once: true })
+  })
+}
 
 async function openExternal(url: string): Promise<void> {
   if (isTauri()) {

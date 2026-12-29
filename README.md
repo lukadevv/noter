@@ -255,6 +255,7 @@ chunks are all exercised as they ship:
 | `crypto.spec.ts`     | Folder encryption, unlock, wrong passphrase, and that no plaintext leaks into IndexedDB        |
 | `backup.spec.ts`     | Vault round-trip into a clean browser, merge semantics, Markdown archive, history, share links |
 | `offline.spec.ts`    | Offline reload, cached manifest, CSP, and that heavy chunks stay lazy                          |
+| `update.spec.ts`     | A new version of the website or the installed apps: offered, applied, skipped, several tabs    |
 | `home.spec.ts`       | The dashboard, its widgets and the daily-note reminder                                         |
 | `timers.spec.ts`     | Alarms ringing anywhere, presets, sound previews, a full pomodoro round, stopwatch laps        |
 | `habits.spec.ts`     | Creating habits, counted targets, ticking them off from Home, confirmation before deleting     |
