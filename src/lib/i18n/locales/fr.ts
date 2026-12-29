@@ -1419,8 +1419,8 @@ const fr: Messages = {
     how: {
       web: 'L’app web se met à jour seule ; elle demande avant de recharger.',
       store: 'Installée depuis le Microsoft Store, qui installe les mises à jour pour vous.',
-      installer: 'Noter télécharge et installe les nouvelles versions tout seul.',
-      appimage: 'Noter télécharge et installe les nouvelles versions tout seul.',
+      installer: 'Noter vous prévient quand une nouvelle version sort et renvoie au téléchargement.',
+      appimage: 'Noter vous prévient quand une nouvelle version sort et renvoie au téléchargement.',
       'system-package':
         'Installée comme paquet système. Noter vous prévient quand une nouvelle version sort.',
       android: 'Noter vous prévient quand une nouvelle version sort et renvoie au téléchargement.',

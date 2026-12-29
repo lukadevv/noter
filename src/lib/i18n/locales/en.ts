@@ -1083,8 +1083,8 @@ export const en = {
     how: {
       web: 'The web app updates itself; you are asked before it reloads.',
       store: 'Installed from the Microsoft Store, which installs updates for you.',
-      installer: 'Noter downloads and installs new versions itself.',
-      appimage: 'Noter downloads and installs new versions itself.',
+      installer: 'Noter tells you when a new version is out and links to the download.',
+      appimage: 'Noter tells you when a new version is out and links to the download.',
       'system-package': 'Installed as a system package. Noter tells you when a new version is out.',
       android: 'Noter tells you when a new version is out and links to the download.',
     },
