@@ -58,7 +58,10 @@ export function trapFocus(node: HTMLElement): { destroy(): void } {
   return {
     destroy() {
       node.removeEventListener('keydown', onKeydown)
-      if (previous?.isConnected) previous.focus({ preventScroll: true })
+      // Closing takes a moment. Whoever moved on meanwhile keeps their place.
+      const active = document.activeElement
+      const moved = active && active !== document.body && !node.contains(active)
+      if (previous?.isConnected && !moved) previous.focus({ preventScroll: true })
     },
   }
 }
