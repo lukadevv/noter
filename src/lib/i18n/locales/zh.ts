@@ -1345,8 +1345,8 @@ const zh: Messages = {
     how: {
       web: '网页版会自动更新，重新加载前会先询问你。',
       store: '从 Microsoft Store 安装，由 Store 为你安装更新。',
-      installer: 'Noter 会自行下载并安装新版本。',
-      appimage: 'Noter 会自行下载并安装新版本。',
+      installer: '有新版本时 Noter 会通知你并提供下载链接。',
+      appimage: '有新版本时 Noter 会通知你并提供下载链接。',
       'system-package': '以系统软件包安装。有新版本时 Noter 会通知你。',
       android: '有新版本时 Noter 会通知你并提供下载链接。',
     },

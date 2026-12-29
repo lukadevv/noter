@@ -1351,8 +1351,8 @@ const ko: Messages = {
     how: {
       web: '웹 앱은 자동으로 업데이트되며 새로고침 전에 물어봅니다.',
       store: 'Microsoft Store에서 설치되어 Store가 업데이트를 설치합니다.',
-      installer: 'Noter가 새 버전을 직접 다운로드하고 설치합니다.',
-      appimage: 'Noter가 새 버전을 직접 다운로드하고 설치합니다.',
+      installer: '새 버전이 나오면 알려 드리고 다운로드로 연결합니다.',
+      appimage: '새 버전이 나오면 알려 드리고 다운로드로 연결합니다.',
       'system-package': '시스템 패키지로 설치되었습니다. 새 버전이 나오면 알려 드립니다.',
       android: '새 버전이 나오면 알려 드리고 다운로드로 연결합니다.',
     },

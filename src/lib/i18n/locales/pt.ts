@@ -1404,8 +1404,8 @@ const pt: Messages = {
     how: {
       web: 'O app web se atualiza sozinho; ele pergunta antes de recarregar.',
       store: 'Instalado pela Microsoft Store, que instala as atualizações por você.',
-      installer: 'O Noter baixa e instala novas versões sozinho.',
-      appimage: 'O Noter baixa e instala novas versões sozinho.',
+      installer: 'O Noter avisa quando sai uma nova versão e leva você ao download.',
+      appimage: 'O Noter avisa quando sai uma nova versão e leva você ao download.',
       'system-package': 'Instalado como pacote do sistema. O Noter avisa quando sai uma nova versão.',
       android: 'O Noter avisa quando sai uma nova versão e leva você ao download.',
     },
