@@ -7,8 +7,9 @@
  * get this wrong as soon as a fence is four backticks long or contains a
  * shorter run, which is exactly what nested examples do.
  *
- * Board and gallery blocks are fences too (` ```board `, ` ```gallery `), so
- * everything that skips "code" has to ask which kind of fence it is looking at.
+ * Board, gallery and drawing blocks are fences too (` ```board `, ` ```gallery `,
+ * ` ```sketch `), so everything that skips "code" has to ask which kind of fence
+ * it is looking at.
  */
 
 export interface Fence {
@@ -32,7 +33,7 @@ export interface Fence {
 const OPEN = /^( {0,3})(`{3,}|~{3,})(.*)$/
 
 /** Fence kinds that hold content for the reader rather than source code. */
-export const CONTENT_FENCES = new Set(['board', 'gallery'])
+export const CONTENT_FENCES = new Set(['board', 'gallery', 'sketch'])
 
 export function findFences(text: string): Fence[] {
   const fences: Fence[] = []
@@ -90,7 +91,8 @@ export function findFences(text: string): Fence[] {
 /**
  * Blanks out code fences (keeping every offset intact) so scanners never see
  * the tags and links inside them. Board and gallery fences are content, not
- * code: only their fence lines are blanked, their items stay scannable.
+ * code: only their fence lines are blanked, their items stay scannable. Of a
+ * drawing, only the words in its boxes and labels are.
  */
 export function maskCode(text: string): string {
   let out = ''
@@ -99,7 +101,7 @@ export function maskCode(text: string): string {
     out += text.slice(last, fence.from)
     if (CONTENT_FENCES.has(fence.info)) {
       out += blank(text.slice(fence.from, fence.innerFrom))
-      out += text.slice(fence.innerFrom, fence.innerTo)
+      out += fence.info === 'sketch' ? maskDrawing(fence.inner) : fence.inner
       out += blank(text.slice(fence.innerTo, fence.to))
     } else {
       out += blank(text.slice(fence.from, fence.to))
@@ -108,6 +110,38 @@ export function maskCode(text: string): string {
   }
   out += text.slice(last)
   return out
+}
+
+/** What comes before the words of a box or a label; see `$lib/sketch/text`. */
+const DRAWING_WORDS = /^\s*(?:b\d+(?: -?\d+){4}|t\d+(?: -?\d+){2}) [a-z]+/
+
+/** Blanks out the shapes of a drawing, leaving its words where they were. */
+function maskDrawing(inner: string): string {
+  return inner
+    .split('\n')
+    .map((line) => {
+      const shape = DRAWING_WORDS.exec(line)?.[0] ?? line
+      // `\n` inside the words is an escaped newline, not a letter.
+      return blank(shape) + line.slice(shape.length).replace(/\\./g, '  ')
+    })
+    .join('\n')
+}
+
+/**
+ * The text of a note as a reader would know it: drawings give their words, and
+ * none of the numbers that place them. Offsets are kept, like in `maskCode`.
+ */
+export function maskDrawings(text: string): string {
+  // Runs over every note for titles, searches and counts; most have no drawing.
+  if (!/(?:`{3}|~{3})[ \t]*sketch/i.test(text)) return text
+  let out = ''
+  let last = 0
+  for (const fence of findFences(text)) {
+    if (fence.info !== 'sketch') continue
+    out += text.slice(last, fence.innerFrom) + maskDrawing(fence.inner)
+    last = fence.innerTo
+  }
+  return out + text.slice(last)
 }
 
 /** Replaces every character except newlines with a space. */

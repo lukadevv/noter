@@ -14,6 +14,7 @@ import { debounce } from '$lib/utils/debounce'
 import * as smartRepo from '$lib/db/repo/smartFolders'
 import * as dailyRepo from '$lib/db/repo/daily'
 import { bumpActivity, countWords } from '$lib/db/repo/activity'
+import { maskDrawings } from '$lib/md/fences'
 import { buildBacklinks, extractTags, linkKey, renameWikiLinks, type BacklinkEntry } from '$lib/md/links'
 import { searchIndex } from '$lib/search/index'
 import {
@@ -492,7 +493,7 @@ class NotesStore {
 
     let added = 0
     for (const [id, patch] of pending) {
-      const words = countWords(patch.body)
+      const words = countWords(maskDrawings(patch.body))
       // An encrypted note's earlier text is not at hand, so its first save
       // only sets the baseline.
       added += Math.max(0, words - (this.#wordsBefore.get(id) ?? words))
@@ -540,7 +541,8 @@ class NotesStore {
     // IndexedDB can index them. The markdown stays the source of truth. A
     // locked note contributes no tags at all, so nothing leaks through them.
     const tags = encrypted ? [] : extractTags(body)
-    if (!encrypted && note && !this.#wordsBefore.has(id)) this.#wordsBefore.set(id, countWords(note.body))
+    if (!encrypted && note && !this.#wordsBefore.has(id))
+      this.#wordsBefore.set(id, countWords(maskDrawings(note.body)))
 
     this.#pendingBody.set(id, {
       title,

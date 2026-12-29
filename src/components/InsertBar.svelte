@@ -14,7 +14,7 @@
     ['h1', 'h2', 'h3'],
     ['task', 'bullet', 'numbered'],
     ['quote', 'callout', 'code', 'table'],
-    ['image', 'gallery', 'board'],
+    ['image', 'gallery', 'board', 'sketch'],
     ['divider', 'date'],
   ]
 

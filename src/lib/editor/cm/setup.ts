@@ -24,6 +24,7 @@ import { editorContextMenu } from './context-menu'
 import { codeLanguages } from './code-languages'
 import { livePreview } from './live/preview'
 import { contentBlocks } from './blocks/fences.svelte'
+import { openSketch, sketchCanvas } from './blocks/sketch'
 import { blockHandle, blockKeymap } from './blocks/handle'
 import { lockCompartment, lockExtension, lockGuard } from './lock'
 import { minimalChange } from './diff'
@@ -107,7 +108,11 @@ export class NoteEditor {
       taskCheckboxes,
       inlineImages,
       wikiLinkHighlight,
-      contentBlocks({ pickImages: () => options.pickImages?.() ?? Promise.resolve([]) }),
+      contentBlocks({
+        pickImages: () => options.pickImages?.() ?? Promise.resolve([]),
+        openSketch,
+      }),
+      sketchCanvas,
       blockHandle,
       editorTheme,
       EditorView.lineWrapping,

@@ -109,7 +109,7 @@ function build(view: EditorView): DecorationSet {
         if (name === 'FencedCode') {
           const info = state.doc.sliceString(node.from, Math.min(node.to, node.from + 40))
           const kind = /^\s*(?:`{3,}|~{3,})\s*([\w-]+)/.exec(info)?.[1]?.toLowerCase() ?? ''
-          // Boards and galleries are drawn by the block widgets instead.
+          // Boards, galleries and drawings are drawn by the block widgets instead.
           if (CONTENT_FENCES.has(kind)) return false
           const first = state.doc.lineAt(node.from).number
           const last = state.doc.lineAt(node.to).number

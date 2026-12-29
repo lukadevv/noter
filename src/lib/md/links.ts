@@ -5,7 +5,7 @@
  * source of truth, and `Note.tags` is only a denormalised copy the store
  * refreshes on save so IndexedDB can index it.
  */
-import { maskCode } from './fences'
+import { maskCode, maskDrawings } from './fences'
 
 /**
  * Blanks out code so its contents are never scanned. Offsets are preserved, so
@@ -89,7 +89,7 @@ export function buildBacklinks(
       const targetId = byKey.get(linkKey(link.target))
       if (!targetId || targetId === note.id) continue
       const list = backlinks.get(targetId) ?? []
-      list.push({ noteId: note.id, context: excerpt(note.body, link.start, link.end) })
+      list.push({ noteId: note.id, context: excerpt(maskDrawings(note.body), link.start, link.end) })
       backlinks.set(targetId, list)
     }
   }

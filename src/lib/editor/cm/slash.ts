@@ -19,6 +19,7 @@ const GLYPHS: Record<BlockKind, string> = {
   code: '</>',
   board: '▦',
   gallery: '▣',
+  sketch: '✎',
   image: '◩',
   table: '⊞',
   divider: '-',
