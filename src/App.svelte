@@ -9,6 +9,7 @@
   import ContextMenu from '$components/ContextMenu.svelte'
   import { dialogs } from '$lib/stores/dialogs.svelte'
   import { lightbox } from '$lib/stores/lightbox.svelte'
+  import { sketcher } from '$lib/stores/sketcher.svelte'
   import { confirm } from '$lib/stores/confirm.svelte'
   import { alerts } from '$lib/stores/alerts.svelte'
   import { notes } from '$lib/stores/notes.svelte'
@@ -438,6 +439,16 @@
 <ContextMenu />
 {#if lightbox.open}
   <Lazy load={() => import('$components/Lightbox.svelte')} />
+{/if}
+{#if sketcher.open}
+  <Lazy
+    load={() =>
+      import('$components/SketchEditor.svelte').catch((error: unknown) => {
+        // Not there (offline on a stale deploy): open to nothing, it could not be tried again.
+        sketcher.close()
+        throw error
+      })}
+  />
 {/if}
 <Toasts />
 
