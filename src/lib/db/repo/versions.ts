@@ -1,5 +1,6 @@
 import { db } from '../db'
 import { now, type Note, type Version } from '../schema'
+import { findFences } from '$lib/md/fences'
 import { uuid } from '$lib/utils/uuid'
 
 /**
@@ -69,6 +70,28 @@ export async function deleteVersion(id: string): Promise<void> {
 export interface DiffLine {
   kind: 'same' | 'added' | 'removed'
   text: string
+  /** Set when this "line" is a whole drawing: what is between its fences. */
+  drawing?: string
+}
+
+/**
+ * The lines of a note, with each drawing as a single one: line by line, a
+ * drawing is rows of numbers that tell nobody what changed.
+ */
+function splitLines(body: string): { text: string; drawing?: string }[] {
+  const units: { text: string; drawing?: string }[] = []
+  let last = 0
+  const upTo = (end: number) => {
+    for (const text of body.slice(last, end).split('\n')) units.push({ text })
+  }
+  for (const fence of findFences(body)) {
+    if (fence.info !== 'sketch' || !fence.closed) continue
+    if (fence.from > last) upTo(fence.from - 1)
+    units.push({ text: body.slice(fence.from, fence.to), drawing: fence.inner })
+    last = fence.to + 1
+  }
+  if (last <= body.length) upTo(body.length)
+  return units
 }
 
 /**
@@ -79,8 +102,8 @@ export interface DiffLine {
  * restore an old version.
  */
 export function diffLines(before: string, after: string): DiffLine[] {
-  const a = before.split('\n')
-  const b = after.split('\n')
+  const a = splitLines(before)
+  const b = splitLines(after)
 
   const lengths: number[][] = Array.from({ length: a.length + 1 }, () =>
     new Array<number>(b.length + 1).fill(0),
@@ -88,7 +111,9 @@ export function diffLines(before: string, after: string): DiffLine[] {
   for (let i = a.length - 1; i >= 0; i--) {
     for (let j = b.length - 1; j >= 0; j--) {
       lengths[i]![j] =
-        a[i] === b[j] ? lengths[i + 1]![j + 1]! + 1 : Math.max(lengths[i + 1]![j]!, lengths[i]![j + 1]!)
+        a[i]!.text === b[j]!.text
+          ? lengths[i + 1]![j + 1]! + 1
+          : Math.max(lengths[i + 1]![j]!, lengths[i]![j + 1]!)
     }
   }
 
@@ -96,20 +121,20 @@ export function diffLines(before: string, after: string): DiffLine[] {
   let i = 0
   let j = 0
   while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      out.push({ kind: 'same', text: a[i]! })
+    if (a[i]!.text === b[j]!.text) {
+      out.push({ kind: 'same', ...a[i]! })
       i++
       j++
     } else if (lengths[i + 1]![j]! >= lengths[i]![j + 1]!) {
-      out.push({ kind: 'removed', text: a[i]! })
+      out.push({ kind: 'removed', ...a[i]! })
       i++
     } else {
-      out.push({ kind: 'added', text: b[j]! })
+      out.push({ kind: 'added', ...b[j]! })
       j++
     }
   }
-  while (i < a.length) out.push({ kind: 'removed', text: a[i++]! })
-  while (j < b.length) out.push({ kind: 'added', text: b[j++]! })
+  while (i < a.length) out.push({ kind: 'removed', ...a[i++]! })
+  while (j < b.length) out.push({ kind: 'added', ...b[j++]! })
 
   return out
 }

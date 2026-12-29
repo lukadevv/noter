@@ -1,5 +1,6 @@
 <script lang="ts">
   import Dialog from './ui/Dialog.svelte'
+  import SketchView from './SketchView.svelte'
   import { diffLines, diffSummary, listVersions } from '$lib/db/repo/versions'
   import { relativeTime } from '$lib/utils/dates'
   import { notes } from '$lib/stores/notes.svelte'
@@ -41,6 +42,8 @@
       loading = false
     })
   })
+
+  const MARKS = { added: '+', removed: '−', same: ' ' }
 
   let lines = $derived(selected ? diffLines(selected.body, currentBody) : [])
   let summary = $derived(diffSummary(lines))
@@ -95,9 +98,16 @@
           </p>
         {/if}
 
-        <pre class="lines">{#each lines as line, index (index)}<span class="line line--{line.kind}"
-              >{line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '} {line.text}
-</span>{/each}</pre>
+        <div class="lines">
+          {#each lines as line, index (index)}
+            <div class="line line--{line.kind}">
+              {#if line.drawing !== undefined}
+                <span>{MARKS[line.kind]}</span>
+                <SketchView source={line.drawing} />
+              {:else}{MARKS[line.kind]} {line.text}{/if}
+            </div>
+          {/each}
+        </div>
       {:else}
         <p class="empty faint">{t('history.selectVersion')}</p>
       {/if}
@@ -123,7 +133,12 @@
   }
 
   .foot {
+    /* In reach however long the comparison is; drawings make it long at once. */
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     border-top: 1px solid var(--border);
+    background: var(--surface);
     font-size: 12px;
     flex-wrap: wrap;
   }
@@ -213,12 +228,17 @@
     font-family: var(--font-mono);
     font-size: 12px;
     line-height: 1.6;
-    white-space: pre-wrap;
     word-break: break-word;
   }
 
   .line {
-    display: block;
+    min-height: 1.6em;
+    white-space: pre-wrap;
+  }
+
+  .line:has(> span) {
+    padding: var(--space-2);
+    white-space: normal;
   }
 
   .line--added,
