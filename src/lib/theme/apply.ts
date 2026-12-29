@@ -26,8 +26,11 @@ export interface ChromeOptions {
 /** Writes colour tokens onto an element as CSS custom properties. */
 export function applyTokens(tokens: Tokens, target: HTMLElement = document.documentElement): void {
   for (const [key, value] of Object.entries(tokens)) {
-    if (key === 'color-scheme') target.style.colorScheme = value
-    else target.style.setProperty(`--${key}`, value)
+    if (key === 'color-scheme') {
+      target.style.colorScheme = value
+      // For the few styles that need to know the mode itself rather than a colour.
+      target.dataset.mode = value
+    } else target.style.setProperty(`--${key}`, value)
   }
 }
 
