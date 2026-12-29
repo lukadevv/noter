@@ -1,6 +1,7 @@
 import type { EditorView } from '@codemirror/view'
 import { BLOCKS, insertionFor, type BlockKind } from '$lib/md/blocks'
 import { t } from '$lib/i18n/index.svelte'
+import { openSketch } from './blocks/sketch'
 
 export interface InsertOptions {
   /** Opens a file picker and returns `![[img:…]]` references for the chosen images. */
@@ -67,6 +68,12 @@ export async function insertBlock(
     selection: { anchor: start + lead.length + insertion.cursor },
     userEvent: 'input.complete',
   })
+
+  if (kind === 'sketch') {
+    // Nothing to see in an empty drawing: go straight to the canvas.
+    openSketch(view, start + lead.length)
+    return
+  }
 
   if (kind === 'gallery') {
     const refs = (await options.pickImages?.()) ?? []

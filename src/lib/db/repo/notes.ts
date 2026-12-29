@@ -2,7 +2,7 @@ import { db } from '../db'
 import { ROOT, TRASH_RETENTION_DAYS, now, type Flag, type Note, type ViewMode } from '../schema'
 import { uuid } from '$lib/utils/uuid'
 import { orderAfterLast, orderBetween } from '$lib/utils/order'
-import { isFenceLine, maskCode } from '$lib/md/fences'
+import { findFences, isFenceLine, maskCode, maskDrawings } from '$lib/md/fences'
 import { t } from '$lib/i18n/index.svelte'
 
 const DAY_MS = 86_400_000
@@ -241,7 +241,7 @@ function withoutImages(text: string): string {
  */
 export function textTitle(note: Pick<Note, 'title' | 'body'>): string {
   if (note.title.trim()) return note.title.trim()
-  for (const line of note.body.split('\n')) {
+  for (const line of maskDrawings(note.body).split('\n')) {
     // A fence line is markup, not a title: a note that starts with a board
     // takes its title from the board's first column instead.
     if (isFenceLine(line)) continue
@@ -261,7 +261,9 @@ export function textTitle(note: Pick<Note, 'title' | 'body'>): string {
 export function derivedTitle(note: Pick<Note, 'title' | 'body'>): string {
   const title = textTitle(note)
   if (title) return title
-  return t(hasImages(note) ? 'common.imageNote' : 'common.untitled')
+  if (hasImages(note)) return t('common.imageNote')
+  const drawing = findFences(note.body).some((fence) => fence.info === 'sketch')
+  return t(drawing ? 'blocks.sketch' : 'common.untitled')
 }
 
 /** Whether a note shows any picture, stored or linked from the web. */

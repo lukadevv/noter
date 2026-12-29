@@ -7,10 +7,10 @@ import { CONTENT_FENCES, findFences, type Fence } from '$lib/md/fences'
 import { minimalChange } from '../diff'
 
 /**
- * Board and gallery blocks inside the editor.
+ * Board, gallery and drawing blocks inside the editor.
  *
- * A ```board or ```gallery fence is replaced by a live Svelte component while
- * the cursor is outside it. The component edits the text between the fences;
+ * A ```board, ```gallery or ```sketch fence is replaced by a live Svelte
+ * component while the cursor is outside it. The component edits the text between the fences;
  * each change becomes a minimal, undoable edit of the note. Toggling "</>"
  * (or moving the cursor into the fence) shows the markdown for hand edits.
  */
@@ -52,12 +52,16 @@ const rawField = StateField.define<number[]>({
   },
 })
 
+export type ContentKind = 'board' | 'gallery' | 'sketch'
+
 export interface BlockServices {
   pickImages: () => Promise<string[]>
+  /** Opens the drawing whose fence starts at `pos` on the full-screen canvas. */
+  openSketch: (view: EditorView, pos: number) => void
 }
 
 interface Mounted {
-  props: { kind: 'board' | 'gallery'; source: string; readOnly: boolean }
+  props: { kind: ContentKind; source: string; readOnly: boolean }
   instance: ReturnType<typeof mount>
 }
 const mounted = new WeakMap<HTMLElement, Mounted>()
@@ -68,25 +72,26 @@ function fenceFor(view: EditorView, dom: HTMLElement): Fence | null {
   return contentFences(view.state.doc).find((f) => f.from === pos || (f.from <= pos && pos <= f.to)) ?? null
 }
 
-function commit(view: EditorView, dom: HTMLElement, inner: string) {
-  const fence = fenceFor(view, dom)
-  if (!fence || view.state.readOnly) return
+/** Replaces what is between the markers of a fence, as one undoable edit. */
+export function writeFence(view: EditorView, fence: Fence, inner: string): void {
+  if (view.state.readOnly) return
   let change = minimalChange(fence.inner, inner)
   let insert = change.insert
-  // An empty fence has no line between its markers; give new content one.
-  if (fence.inner === '' && fence.innerFrom === fence.innerTo && inner) insert = `${inner}\n`
+  // A fence with no line between its markers needs one for its new content.
+  const closesAtOnce = view.state.sliceDoc(fence.innerFrom, fence.innerFrom + 1) !== '\n'
+  if (fence.inner === '' && inner && closesAtOnce) insert = `${inner}\n`
   change = { from: fence.innerFrom + change.from, to: fence.innerFrom + change.to, insert }
   view.dispatch({
     changes: change,
     userEvent: 'input.block',
-    // Each board action is its own undo step, not merged with the typing around it.
+    // Each action on a block is its own undo step, not merged with the typing around it.
     annotations: isolateHistory.of('full'),
   })
 }
 
 class ContentBlockWidget extends WidgetType {
   constructor(
-    readonly kind: 'board' | 'gallery',
+    readonly kind: ContentKind,
     readonly inner: string,
     readonly readOnly: boolean,
     readonly services: BlockServices,
@@ -114,7 +119,14 @@ class ContentBlockWidget extends WidgetType {
         get readOnly() {
           return props.readOnly
         },
-        onchange: (inner: string) => commit(view, dom, inner),
+        onchange: (inner: string) => {
+          const fence = fenceFor(view, dom)
+          if (fence) writeFence(view, fence, inner)
+        },
+        onopen: () => {
+          const fence = fenceFor(view, dom)
+          if (fence) this.services.openSketch(view, fence.from)
+        },
         onraw: () => {
           const fence = fenceFor(view, dom)
           if (!fence) return
@@ -155,7 +167,7 @@ class ContentBlockWidget extends WidgetType {
   }
 
   override get estimatedHeight(): number {
-    return this.kind === 'board' ? 260 : 180
+    return this.kind === 'board' ? 260 : this.kind === 'sketch' ? 320 : 180
   }
 
   override ignoreEvent(): boolean {
@@ -174,12 +186,7 @@ function build(state: EditorState, services: BlockServices): DecorationSet {
     if (head > fence.from && head < fence.to) continue
     ranges.push(
       Decoration.replace({
-        widget: new ContentBlockWidget(
-          fence.info as 'board' | 'gallery',
-          fence.inner,
-          state.readOnly,
-          services,
-        ),
+        widget: new ContentBlockWidget(fence.info as ContentKind, fence.inner, state.readOnly, services),
         block: true,
       }).range(fence.from, fence.to),
     )

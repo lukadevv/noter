@@ -1,7 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
   import Editor from './Editor.svelte'
-  import ReadingView from './ReadingView.svelte'
   import Backlinks from './Backlinks.svelte'
   import Lazy from './Lazy.svelte'
   import type { MenuItem } from '$lib/ui-types'
@@ -14,7 +13,6 @@
   import { insertImages, insertUrl, pickImages } from '$lib/images/insert'
   import { addDays } from '$lib/utils/dates'
   import { keyring } from '$lib/crypto/keyring.svelte'
-  import UnlockPrompt from './UnlockPrompt.svelte'
   import { t } from '$lib/i18n/index.svelte'
   import { menu } from '$lib/stores/menu.svelte'
   import { dialogs } from '$lib/stores/dialogs.svelte'
@@ -316,13 +314,16 @@
 
     <div class="body">
       {#if locked}
-        <UnlockPrompt folderId={current.folderId} />
+        <Lazy load={() => import('./UnlockPrompt.svelte')} props={{ folderId: current.folderId }} />
       {:else if readOnly}
-        <ReadingView
-          body={text}
-          {readOnly}
-          onchange={(b) => write(current.id, b)}
-          onlink={(target) => void notes.openLink(target)}
+        <Lazy
+          load={() => import('./ReadingView.svelte')}
+          props={{
+            body: text,
+            readOnly,
+            onchange: (b: string) => write(current.id, b),
+            onlink: (target: string) => void notes.openLink(target),
+          }}
         />
       {:else}
         <!-- One editor for every note: it swaps per-note states instead of

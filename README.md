@@ -56,7 +56,8 @@ Every block can be hidden or reordered.
 ### 📝 Notes
 
 Markdown built from blocks: type `/` for checklists, callouts, tables, code, a
-kanban **board** or an image **gallery**. `[[Wiki links]]` with backlinks,
+kanban **board**, an image **gallery** or a **drawing**: an endless canvas with a
+pen, boxes and arrows that stay attached. `[[Wiki links]]` with backlinks,
 `#tags`, smart folders from queries like `tag:bug AND is:todo`, version history,
 per-folder encryption and share-as-a-link without a server. Sort and filter the
 list, or hide everything but the note in **focus mode**.
@@ -249,6 +250,7 @@ chunks are all exercised as they ship:
 | -------------------- | ---------------------------------------------------------------------------------------------- |
 | `notes.spec.ts`      | Notes and folders, trash, archive, pinning, bulk actions, persistence across reloads           |
 | `images.spec.ts`     | Paste-to-store pipeline, deduplication, gallery, lightbox, orphan cleanup                      |
+| `sketch.spec.ts`     | Drawings: pen, boxes, arrows, touch, undo, locked notes, encryption, history, sharing          |
 | `search.spec.ts`     | Command palette, tags, structured queries, smart folders, wiki-links, backlinks, completion    |
 | `crypto.spec.ts`     | Folder encryption, unlock, wrong passphrase, and that no plaintext leaks into IndexedDB        |
 | `backup.spec.ts`     | Vault round-trip into a clean browser, merge semantics, Markdown archive, history, share links |

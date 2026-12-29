@@ -1,0 +1,80 @@
+/*
+ * What is drawn, wherever it is drawn. The five hues are fixed (a red mark stays
+ * red in a green theme) but their lightness follows the theme, so every colour
+ * reads on a dark note and on a light one.
+ */
+:root {
+  --sketch-red: #fd736d;
+  --sketch-amber: #eba941;
+  --sketch-green: #5bbd74;
+  --sketch-blue: #6da4ff;
+  --sketch-violet: #be85f9;
+}
+
+:root[data-mode='light'] {
+  --sketch-red: #ba3535;
+  --sketch-amber: #966300;
+  --sketch-green: #11813c;
+  --sketch-blue: #2e68c6;
+  --sketch-violet: #834bb9;
+}
+
+.sketch-ink {
+  color: var(--text);
+}
+.sketch-red {
+  color: var(--sketch-red);
+}
+.sketch-amber {
+  color: var(--sketch-amber);
+}
+.sketch-green {
+  color: var(--sketch-green);
+}
+.sketch-blue {
+  color: var(--sketch-blue);
+}
+.sketch-violet {
+  color: var(--sketch-violet);
+}
+
+svg.sketch {
+  display: block;
+  width: 100%;
+  max-height: min(46vh, 420px);
+}
+
+.sketch-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sketch-box {
+  fill: color-mix(in oklab, currentColor 15%, var(--surface));
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.sketch-ink .sketch-box {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+}
+
+.sketch-words {
+  fill: var(--text);
+  white-space: pre;
+}
+
+.sketch-words[fill='currentColor'] {
+  fill: currentColor;
+}
+
+.prose .md-sketch {
+  margin: var(--space-3) 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+}

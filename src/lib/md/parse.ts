@@ -1,6 +1,7 @@
 import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
 import { parseBoard } from './board'
+import { sketchMarkup } from '$lib/sketch/svg'
 
 /**
  * Markdown rendering for the reading view.
@@ -110,7 +111,7 @@ md.core.ruler.after('inline', 'noter_tasklist', (state) => {
 })
 
 /**
- * Board and gallery blocks render as what they are, not as code. Card text is
+ * Board, gallery and drawing blocks render as what they are, not as code. Card text is
  * rendered inline (links, emphasis) and everything is sanitised below.
  */
 const defaultFence = md.renderer.rules.fence!
@@ -138,6 +139,10 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
     const ids = [...token.content.matchAll(/!\[\[img:([0-9a-f-]{36})\]\]/g)].map((m) => m[1]!)
     const html = ids.map((id) => `<img class="asset" loading="lazy" data-asset="${id}" alt="">`).join('')
     return `<div class="md-gallery">${html}</div>\n`
+  }
+  if (kind === 'sketch') {
+    // The line lets the view find the drawing again, to open it larger.
+    return `<div class="md-sketch" data-line="${token.map?.[0] ?? ''}">${sketchMarkup(token.content) ?? ''}</div>\n`
   }
   return defaultFence(tokens, idx, options, env, self)
 }

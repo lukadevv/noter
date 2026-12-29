@@ -2,8 +2,8 @@
  * The kinds of block a note is built from, and how each one is written.
  *
  * A note is plain markdown; a "block" is just a paragraph, a heading, a list
- * item, a quote, or a fenced block. Board and gallery are fences too
- * (```board, ```gallery), rendered inline by the editor. This module knows the
+ * item, a quote, or a fenced block. Board, gallery and drawing are fences too
+ * (```board, ```gallery, ```sketch), rendered inline by the editor. This module knows the
  * markdown for each kind - what to insert from the `/` menu and how to turn one
  * kind into another - and nothing about CodeMirror, so it can be unit-tested.
  */
@@ -25,6 +25,7 @@ export type BlockKind =
   | 'table'
   | 'board'
   | 'gallery'
+  | 'sketch'
   | 'image'
   | 'date'
 
@@ -88,6 +89,12 @@ export const BLOCKS: BlockDef[] = [
   },
   { kind: 'board', icon: 'square-kanban', label: 'blocks.board', aliases: ['kanban', 'columns', 'cards'] },
   { kind: 'gallery', icon: 'images', label: 'blocks.gallery', aliases: ['photos', 'pictures', 'grid'] },
+  {
+    kind: 'sketch',
+    icon: 'pencil',
+    label: 'blocks.sketch',
+    aliases: ['drawing', 'canvas', 'whiteboard', 'diagram', 'mindmap'],
+  },
   { kind: 'image', icon: 'image', label: 'blocks.image', aliases: ['picture', 'photo', 'img'] },
   { kind: 'table', icon: 'table', label: 'blocks.table', aliases: ['grid', 'spreadsheet'] },
   { kind: 'divider', icon: 'minus', label: 'blocks.divider', aliases: ['hr', 'separator', 'line', '---'] },
@@ -173,8 +180,8 @@ export interface Insertion {
 }
 
 /**
- * The markdown the `/` menu inserts for a kind. Image and gallery pickers are
- * handled by the editor, which knows how to open a file chooser.
+ * The markdown the `/` menu inserts for a kind. Image and gallery pickers, and
+ * opening the canvas of a new drawing, are handled by the editor.
  */
 export function insertionFor(
   kind: BlockKind,
@@ -195,8 +202,9 @@ export function insertionFor(
       const text = BOARD_TEMPLATE(labels.columns)
       return { text, cursor: text.length, standalone: true }
     }
-    case 'gallery': {
-      const text = wrapFence('gallery', '')
+    case 'gallery':
+    case 'sketch': {
+      const text = wrapFence(kind, '')
       return { text, cursor: text.length, standalone: true }
     }
     case 'callout': {

@@ -1,6 +1,7 @@
 import MiniSearch, { type SearchResult } from 'minisearch'
 import type { Note } from '$lib/db/schema'
 import { derivedTitle } from '$lib/db/repo/notes'
+import { maskDrawings } from '$lib/md/fences'
 
 /**
  * Full-text index over the note set.
@@ -26,7 +27,7 @@ function toDocument(note: Note): IndexedNote {
     title: derivedTitle(note),
     // Encrypted bodies are ciphertext; indexing them would leak nothing useful
     // and would pollute results with base64 noise.
-    body: note.encrypted ? '' : note.body,
+    body: note.encrypted ? '' : maskDrawings(note.body),
     tags: note.tags.join(' '),
   }
 }

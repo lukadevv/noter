@@ -1,4 +1,4 @@
-import { CONTENT_FENCES, findFences } from '$lib/md/fences'
+import { CONTENT_FENCES, findFences, maskDrawings } from '$lib/md/fences'
 import type { Node } from './query'
 import type { Folder, Note } from '$lib/db/schema'
 import { taskStats } from '$lib/md/tasks'
@@ -47,6 +47,7 @@ function hasBlock(note: Note, kind: string): boolean {
       return taskStats(note.body).total > 0
     case 'board':
     case 'gallery':
+    case 'sketch':
       return findFences(note.body).some((f) => f.info === kind)
     case 'code':
       return findFences(note.body).some((f) => !CONTENT_FENCES.has(f.info))
@@ -131,7 +132,7 @@ export function matches(note: Note, node: Node | null, context: EvalContext): bo
       const needle = node.value.toLowerCase()
       return (
         note.title.toLowerCase().includes(needle) ||
-        note.body.toLowerCase().includes(needle) ||
+        maskDrawings(note.body).toLowerCase().includes(needle) ||
         note.tags.some((tag) => tag.toLowerCase().includes(needle))
       )
     }

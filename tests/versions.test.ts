@@ -28,6 +28,31 @@ describe('diffLines', () => {
     expect(summary).toEqual({ added: 1, removed: 1 })
   })
 
+  it('treats a drawing as one thing', () => {
+    const drawing = (inner: string) => `\`\`\`sketch\n${inner}\n\`\`\``
+    const before = `top\n${drawing('b1 0 0 9 9 red A\nb2 0 0 9 9 red B')}\nend`
+    const after = `top\n${drawing('b1 0 0 9 9 red A')}\nend`
+    expect(diffLines(before, after)).toEqual([
+      { kind: 'same', text: 'top' },
+      { kind: 'removed', text: before.slice(4, -4), drawing: 'b1 0 0 9 9 red A\nb2 0 0 9 9 red B' },
+      { kind: 'added', text: after.slice(4, -4), drawing: 'b1 0 0 9 9 red A' },
+      { kind: 'same', text: 'end' },
+    ])
+    // Alone in the note, two in a row, and one that was never closed.
+    for (const body of [
+      drawing('x'),
+      `${drawing('x')}\n${drawing('y')}`,
+      `${drawing('x')}\n`,
+      '```sketch\nx',
+    ]) {
+      expect(
+        diffLines(body, body)
+          .map((line) => line.text)
+          .join('\n'),
+      ).toBe(body)
+    }
+  })
+
   it('handles an empty original', () => {
     expect(diffSummary(diffLines('', 'a\nb'))).toEqual({ added: 2, removed: 1 })
   })

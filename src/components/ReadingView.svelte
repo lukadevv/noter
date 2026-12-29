@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import { lightbox } from '$lib/stores/lightbox.svelte'
+  import { sketcher } from '$lib/stores/sketcher.svelte'
+  import { findFences } from '$lib/md/fences'
   import { assetUrl } from '$lib/images/urls'
   import { toggleTaskAtLine } from '$lib/md/tasks'
   import { referencedAssetIds } from '$lib/db/repo/assets'
@@ -33,6 +36,12 @@
     void import('$lib/md/parse').then((module) => {
       render = module.renderMarkdown
     })
+  })
+
+  /** A drawing of this note is open on the canvas. It goes when the note does, as when its folder locks. */
+  let viewing = false
+  onDestroy(() => {
+    if (viewing) sketcher.close()
   })
 
   let html = $derived(render ? render(body) : '')
@@ -80,6 +89,19 @@
 
     if (target instanceof HTMLImageElement && target.dataset.asset) {
       lightbox.show(referencedAssetIds(body), target.dataset.asset)
+      return
+    }
+
+    const drawing = target.closest<HTMLElement>('.md-sketch')
+    if (drawing) {
+      const from = body.split('\n').slice(Number(drawing.dataset.line)).join('\n')
+      const fence = findFences(from)[0]
+      // One inside a quote or a list is not where its line says; it stays a picture.
+      const source = fence?.from === 0 && fence.info === 'sketch' ? fence.inner : ''
+      if (source) {
+        sketcher.show({ source, readOnly: true, commit: () => {}, onclose: () => (viewing = false) })
+        viewing = true
+      }
       return
     }
 
